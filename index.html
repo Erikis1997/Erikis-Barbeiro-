@@ -267,8 +267,13 @@
     <!-- ==================== ABA 2: MEUS AGENDAMENTOS ==================== -->
     <section id="view-meus" class="hidden animate-fade space-y-5">
       <div class="bg-surface border border-zinc-800 rounded-2xl p-5">
-        <h2 class="font-display text-xl font-bold text-amber-400 mb-1">MEUS AGENDAMENTOS</h2>
-        <p class="text-xs text-zinc-400 mb-4">Consulte ou cancele seus horários informando seu WhatsApp.</p>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h2 class="font-display text-xl font-bold text-amber-400">MEUS AGENDAMENTOS</h2>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <i data-lucide="lock" class="w-3 h-3"></i> Protegido por Código
+          </span>
+        </div>
+        <p class="text-xs text-zinc-400 mb-4">Informe seu WhatsApp completo com DDD. Para cancelar a partir de outro aparelho, será solicitado o código pessoal de 4 dígitos gerado na reserva.</p>
 
         <div class="flex flex-col sm:flex-row gap-2.5 max-w-md">
           <input id="search-client-phone" type="tel" placeholder="Digite seu WhatsApp (00) 00000-0000" maxlength="15" oninput="maskPhone(this); renderClientBookings()" class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
@@ -364,7 +369,7 @@
           <i data-lucide="check" class="w-7 h-7"></i>
         </div>
         <h3 class="font-display text-xl font-bold text-white">HORÁRIO RESERVADO!</h3>
-        <p class="text-xs text-zinc-400 mt-1">Seu agendamento já está registrado na agenda da barbearia.</p>
+        <p class="text-xs text-zinc-400 mt-1">Guarde seu código de 4 dígitos caso precise cancelar em outro aparelho.</p>
       </div>
 
       <div id="modal-success-details" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm space-y-2"></div>
@@ -378,6 +383,26 @@
           Concluir
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VERIFICAÇÃO DE CÓDIGO PARA CANCELAR ==================== -->
+  <div id="modal-cancel-verify" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-red-400 flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i> CONFIRMAR CANCELAMENTO
+        </h3>
+        <button onclick="closeModal('modal-cancel-verify')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Por segurança, digite o <strong>Código de 4 dígitos</strong> informado no momento da reserva (ou entre em contato com a barbearia pelo WhatsApp).
+      </p>
+      <input id="cancel-code-input" type="tel" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') confirmProtectedCancel()" class="w-full text-center tracking-[0.5em] text-xl font-bold bg-zinc-950 border border-zinc-700 focus:border-red-500 rounded-xl py-3 text-white outline-none" />
+      <p id="cancel-code-error" class="hidden text-xs text-red-400 text-center">Código incorreto. Apenas o titular pode cancelar este horário.</p>
+      <button onclick="confirmProtectedCancel()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
+        Confirmar Cancelamento
+      </button>
     </div>
   </div>
 
@@ -629,6 +654,7 @@
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
     const STORAGE_KEY = "erikis_barbeiro_v3";
+    const OWNED_BOOKINGS_KEY = "erikis_owned_bookings_v1";
 
     const DEFAULT_STATE = {
       settings: {
@@ -662,7 +688,34 @@
     let selectedTime = "";
     let adminUnlocked = false;
     let completingBookingId = null;
+    let pendingCancelId = null;
     let deferredPrompt = null;
+
+    // =========================================================================
+    // CONTROLE DE PROPRIEDADE E CÓDIGO PESSOAL DE CANCELAMENTO
+    // =========================================================================
+    function getOwnedBookingsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(OWNED_BOOKINGS_KEY) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function registerOwnedBooking(bookingId, cancelCode) {
+      const map = getOwnedBookingsMap();
+      map[bookingId] = cancelCode;
+      localStorage.setItem(OWNED_BOOKINGS_KEY, JSON.stringify(map));
+    }
+
+    function isBookingOwnedLocally(bookingId) {
+      const map = getOwnedBookingsMap();
+      return Boolean(map[bookingId]);
+    }
+
+    function generateCancelCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
 
     // =========================================================================
     // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
@@ -1038,6 +1091,7 @@
       const chosenServices = state.services.filter(s => selectedServices.includes(s.id));
       const barber = state.barbers.find(b => b.id === selectedBarber);
       const total = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const cancelCode = generateCancelCode();
 
       const booking = {
         id: "bk_" + Date.now(),
@@ -1050,12 +1104,14 @@
         total,
         date: selectedDate,
         time: selectedTime,
+        cancelCode,
         status: "confirmed",
         paymentMethod: "",
         createdAt: new Date().toISOString()
       };
 
       state.bookings.push(booking);
+      registerOwnedBooking(booking.id, cancelCode);
       await pushToCloud();
 
       // 1. Dispara alerta push instantâneo no seu celular via ntfy.sh
@@ -1063,7 +1119,7 @@
       const pushBody =
         `${formatDateBR(booking.date)} às ${booking.time} • ${booking.barberName}\n` +
         `Serviço: ${booking.services.join(" + ")} (${formatCurrency(booking.total)})\n` +
-        `WhatsApp: ${booking.clientPhone}` +
+        `WhatsApp: ${booking.clientPhone} • Cód: ${cancelCode}` +
         (booking.notes ? `\nObs: ${booking.notes}` : "");
       sendNtfyPush(pushTitle, pushBody);
 
@@ -1078,7 +1134,8 @@
         `✂️ *Serviço:* ${booking.services.join(" + ")}\n` +
         `🧔 *Barbeiro:* ${booking.barberName}\n` +
         `📅 *Data:* ${formatDateBR(booking.date)} às *${booking.time}*\n` +
-        `💰 *Valor:* ${formatCurrency(booking.total)}` +
+        `💰 *Valor:* ${formatCurrency(booking.total)}\n` +
+        `🔐 *Código p/ cancelar:* ${cancelCode}` +
         (booking.notes ? `\n📝 *Obs:* ${booking.notes}` : "");
 
       const shopPhone = normalizeBrazilPhone(state.settings.whatsapp);
@@ -1089,6 +1146,7 @@
         <div class="flex justify-between"><span class="text-zinc-400">Barbeiro:</span><span class="font-semibold text-white">${booking.barberName}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Data/Hora:</span><span class="font-semibold text-amber-400">${formatDateBR(booking.date)} às ${booking.time}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Serviços:</span><span class="text-zinc-200 text-right">${booking.services.join(", ")}</span></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Código Pessoal:</span><span class="font-bold text-amber-400 tracking-widest">${cancelCode}</span></div>
         <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${formatCurrency(booking.total)}</span></div>
       `;
       document.getElementById("btn-whatsapp-confirm").href = waUrl;
@@ -1107,19 +1165,19 @@
     }
 
     // =========================================================================
-    // MEUS AGENDAMENTOS (CLIENTE)
+    // MEUS AGENDAMENTOS (CLIENTE) — PROTEÇÃO ANTI-CANCELAMENTO POR TERCEIROS
     // =========================================================================
     function renderClientBookings() {
       const container = document.getElementById("client-bookings-list");
       const rawQuery = document.getElementById("search-client-phone").value.replace(/\D/g, "");
 
-      if (rawQuery.length < 8) {
-        container.innerHTML = `<div class="col-span-full text-center py-10 text-zinc-500 text-sm">Digite seu número de WhatsApp acima para visualizar seus agendamentos.</div>`;
+      if (rawQuery.length < 10) {
+        container.innerHTML = `<div class="col-span-full text-center py-10 text-zinc-500 text-sm">Digite seu WhatsApp completo com DDD (10 ou 11 dígitos) para consultar seus horários.</div>`;
         return;
       }
 
       const list = state.bookings
-        .filter(b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "").includes(rawQuery))
+        .filter(b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === rawQuery)
         .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 
       if (!list.length) {
@@ -1128,6 +1186,10 @@
       }
 
       container.innerHTML = list.map(b => {
+        const ownedHere = isBookingOwnedLocally(b.id) || adminUnlocked;
+        const ownedMap = getOwnedBookingsMap();
+        const myCode = ownedMap[b.id] || b.cancelCode;
+
         const statusBadge = b.status === "completed"
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400">Concluído</span>`
           : b.status === "cancelled"
@@ -1143,19 +1205,68 @@
             <div class="text-sm">
               <p class="font-semibold text-white">${b.services.join(" + ")}</p>
               <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${formatCurrency(b.total)}</p>
+              ${ownedHere && myCode ? `<p class="text-[11px] text-amber-400/90 mt-1">Seu código pessoal: <strong class="tracking-widest">${myCode}</strong></p>` : ''}
             </div>
-            ${b.status === "confirmed" ? `
-              <button onclick="cancelBookingById('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
-                Cancelar Horário
-              </button>
-            ` : ""}
+            ${b.status === "confirmed" ? (
+              ownedHere ? `
+                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
+                  Cancelar Meu Horário
+                </button>
+              ` : `
+                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+                  <span>Cancelar com Código de Segurança</span>
+                </button>
+              `
+            ) : ""}
           </div>
         `;
       }).join("");
+      lucide.createIcons();
+    }
+
+    function requestClientCancel(id) {
+      const booking = state.bookings.find(b => b.id === id);
+      if (!booking) return;
+
+      // Se foi agendado neste mesmo navegador/celular ou se o barbeiro está logado, cancela direto
+      if (isBookingOwnedLocally(id) || adminUnlocked) {
+        cancelBookingById(id);
+        return;
+      }
+
+      // Em outro celular: exige o código pessoal de 4 dígitos do agendamento (ou o PIN do barbeiro)
+      pendingCancelId = id;
+      document.getElementById("cancel-code-input").value = "";
+      document.getElementById("cancel-code-error").classList.add("hidden");
+      openModal("modal-cancel-verify");
+      setTimeout(() => document.getElementById("cancel-code-input").focus(), 100);
+    }
+
+    async function confirmProtectedCancel() {
+      const typed = document.getElementById("cancel-code-input").value.trim();
+      const booking = state.bookings.find(b => b.id === pendingCancelId);
+      if (!booking) return closeModal("modal-cancel-verify");
+
+      const validOwnerCode = booking.cancelCode && typed === String(booking.cancelCode);
+      const validAdminPin = typed === String(state.settings.pin);
+
+      if (!validOwnerCode && !validAdminPin) {
+        document.getElementById("cancel-code-error").classList.remove("hidden");
+        return;
+      }
+
+      closeModal("modal-cancel-verify");
+      await performCancellation(pendingCancelId);
+      pendingCancelId = null;
     }
 
     async function cancelBookingById(id) {
       if (!confirm("Deseja realmente cancelar este agendamento?")) return;
+      await performCancellation(id);
+    }
+
+    async function performCancellation(id) {
       const idx = state.bookings.findIndex(b => b.id === id);
       if (idx !== -1) {
         const cancelled = state.bookings[idx];
@@ -1264,6 +1375,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-bold text-white text-sm">${b.clientName}</span>
                   ${b.clientPhone ? `<a href="https://wa.me/${normalizeBrazilPhone(b.clientPhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${b.clientPhone}</a>` : ''}
+                  ${b.cancelCode ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-800 text-zinc-300">Cód: ${b.cancelCode}</span>` : ''}
                   ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Pago (${b.paymentMethod || 'OK'})</span>` : ''}
                   ${isCancelled ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-400 font-semibold">Cancelado</span>` : ''}
                 </div>
@@ -1336,6 +1448,7 @@
 
       const barber = state.barbers.find(b => b.id === barberId);
       const service = state.services.find(s => s.id === serviceId);
+      const cancelCode = generateCancelCode();
 
       state.bookings.push({
         id: "bk_" + Date.now(),
@@ -1348,6 +1461,7 @@
         total: Number(service.price),
         date,
         time,
+        cancelCode,
         status: "confirmed",
         paymentMethod: "",
         createdAt: new Date().toISOString()
