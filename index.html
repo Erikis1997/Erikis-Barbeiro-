@@ -90,35 +90,35 @@
     </div>
   </div>
 
-  <!-- Navbar Superior -->
+  <!-- Navbar Superior Compacta (100% visível em telas mobile) -->
   <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-zinc-800/80">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('agendar')">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/20">
-          <i data-lucide="scissors" class="w-5 h-5"></i>
+    <div class="max-w-5xl mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-2 cursor-pointer min-w-0" onclick="switchTab('agendar')">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/20 shrink-0">
+          <i data-lucide="scissors" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
-        <div>
-          <h1 id="nav-shop-name" class="font-display text-lg font-bold tracking-wider text-amber-400 leading-none">ERIKIS BARBEIRO</h1>
-          <div class="flex items-center gap-1.5 mt-1">
-            <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span id="cloud-status-label" class="text-[11px] text-zinc-400">Online em Tempo Real</span>
+        <div class="min-w-0">
+          <h1 id="nav-shop-name" class="font-display text-xs sm:text-lg font-bold tracking-wide text-amber-400 leading-none truncate">ERIKIS BARBEIRO</h1>
+          <div class="flex items-center gap-1 mt-1">
+            <span id="cloud-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+            <span id="cloud-status-label" class="text-[10px] sm:text-[11px] text-zinc-400 truncate">Tempo Real</span>
           </div>
         </div>
       </div>
 
       <!-- Navegação Desktop & Mobile -->
-      <nav class="flex items-center gap-1.5 sm:gap-2">
-        <button onclick="switchTab('agendar')" id="tab-btn-agendar" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1.5">
-          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+      <nav class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button onclick="switchTab('agendar')" id="tab-btn-agendar" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1">
+          <i data-lucide="calendar-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           <span>Agendar</span>
         </button>
-        <button onclick="switchTab('meus')" id="tab-btn-meus" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5">
-          <i data-lucide="clock" class="w-4 h-4"></i>
+        <button onclick="switchTab('meus')" id="tab-btn-meus" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
+          <i data-lucide="clock" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           <span class="hidden sm:inline">Meus Horários</span>
           <span class="sm:hidden">Reservas</span>
         </button>
-        <button onclick="openAdminGate()" id="tab-btn-admin" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5">
-          <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+        <button onclick="openAdminGate()" id="tab-btn-admin" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400"></i>
           <span class="hidden sm:inline">Painel Barbeiro</span>
           <span class="sm:hidden">Painel</span>
         </button>
@@ -642,7 +642,7 @@
     let deferredPrompt = null;
 
     // =========================================================================
-    // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST + STREAM)
+    // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
     // =========================================================================
     function loadLocalState() {
       try {
@@ -681,11 +681,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(state)
         });
-        if (res.ok) {
-          setCloudIndicator(true);
-        } else {
-          setCloudIndicator(false);
-        }
+        setCloudIndicator(res.ok);
       } catch (err) {
         setCloudIndicator(false);
       }
@@ -716,7 +712,6 @@
             refreshUI();
           }
         } else if (isInitial) {
-          // Banco ainda vazio (null): envia os dados iniciais agora
           await pushToCloud();
         }
       } catch (err) {
@@ -729,15 +724,15 @@
       const label = document.getElementById("cloud-status-label");
       const badge = document.getElementById("admin-sync-badge");
       if (online) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
-        label.textContent = "Conectado em Tempo Real";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0";
+        label.textContent = "Tempo Real";
         if (badge) {
           badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
           badge.textContent = "Conectado em Tempo Real";
         }
       } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-500";
-        label.textContent = "Modo Local (Offline)";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0";
+        label.textContent = "Modo Local";
         if (badge) {
           badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30";
           badge.textContent = "Modo Local";
@@ -745,11 +740,10 @@
       }
     }
 
-    // Atualiza automaticamente a cada 4 segundos para sincronia em tempo real
     setInterval(() => pullFromCloud(false), 4000);
 
     // =========================================================================
-    // UTILITÁRIOS DE DATA, HORA E FORMATAÇÃO
+    // UTILITÁRIOS
     // =========================================================================
     function getTodayISO() {
       const now = new Date();
@@ -796,7 +790,7 @@
     }
 
     // =========================================================================
-    // RENDERIZAÇÃO DA INTERFACE DO CLIENTE
+    // RENDERIZAÇÃO DO CLIENTE
     // =========================================================================
     function refreshUI() {
       document.getElementById("nav-shop-name").textContent = state.settings.name.toUpperCase();
@@ -921,9 +915,7 @@
       if (date !== getTodayISO()) return false;
       const now = new Date();
       const [h, m] = time.split(":").map(Number);
-      const slotMinutes = h * 60 + m;
-      const nowMinutes = now.getHours() * 60 + now.getMinutes();
-      return slotMinutes <= nowMinutes;
+      return (h * 60 + m) <= (now.getHours() * 60 + now.getMinutes());
     }
 
     function renderTimesGrid() {
@@ -981,7 +973,6 @@
       if (!name) return showToast("Informe seu nome para agendar.");
       if (phone.replace(/\D/g, "").length < 10) return showToast("Informe um WhatsApp válido com DDD.");
 
-      // Atualiza antes de gravar para evitar conflito simultâneo
       await pullFromCloud(false);
       if (isSlotOccupied(selectedDate, selectedTime, selectedBarber)) {
         renderTimesGrid();
@@ -1011,11 +1002,9 @@
       state.bookings.push(booking);
       await pushToCloud();
 
-      // Salva telefone para facilitar consulta em "Meus Horários"
       localStorage.setItem("erikis_last_phone", phone);
       document.getElementById("search-client-phone").value = phone;
 
-      // Preenche Modal de Confirmação
       document.getElementById("modal-success-details").innerHTML = `
         <div class="flex justify-between"><span class="text-zinc-400">Cliente:</span><span class="font-semibold text-white">${booking.clientName}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Barbeiro:</span><span class="font-semibold text-white">${booking.barberName}</span></div>
@@ -1135,7 +1124,6 @@
       const filterDate = document.getElementById("admin-filter-date").value || getTodayISO();
       const filterBarber = document.getElementById("admin-filter-barber").value || "all";
 
-      // Popula filtro de barbeiros mantendo seleção
       const barberSelect = document.getElementById("admin-filter-barber");
       barberSelect.innerHTML = `<option value="all">Todos os Barbeiros</option>` +
         state.barbers.map(b => `<option value="${b.id}" ${b.id === filterBarber ? "selected" : ""}>${b.name}</option>`).join("");
@@ -1248,7 +1236,6 @@
       showToast("Registro removido.");
     }
 
-    // Encaixe Rápido
     function openQuickBookingModal() {
       document.getElementById("quick-date").value = document.getElementById("admin-filter-date").value || getTodayISO();
       document.getElementById("quick-time").innerHTML = generateTimeSlots().map(t => `<option value="${t}">${t}</option>`).join("");
@@ -1290,7 +1277,6 @@
       showToast("Encaixe salvo na agenda!");
     }
 
-    // Bloqueio de Horário
     function openBlockSlotModal() {
       document.getElementById("block-date").value = document.getElementById("admin-filter-date").value || getTodayISO();
       document.getElementById("block-time").innerHTML = generateTimeSlots().map(t => `<option value="${t}">${t}</option>`).join("");
@@ -1471,9 +1457,9 @@
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (t === tab) {
-          btn.className = "tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1.5";
+          btn.className = "tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1";
         } else {
-          btn.className = "tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5";
+          btn.className = "tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1";
         }
       });
       document.getElementById("mobile-sticky-bar").classList.toggle("hidden", tab !== "agendar");
@@ -1533,7 +1519,6 @@
       document.getElementById("pwa-install-banner").classList.add("hidden");
     }
 
-    // Inicialização
     window.addEventListener("DOMContentLoaded", async () => {
       const savedPhone = localStorage.getItem("erikis_last_phone");
       if (savedPhone) document.getElementById("search-client-phone").value = savedPhone;
