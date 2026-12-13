@@ -558,7 +558,7 @@
             </span>
           </div>
           <p class="text-xs text-zinc-400 leading-relaxed">
-            Digite o nome do seu canal privado criado no aplicativo <strong>ntfy</strong>. Sempre que um cliente agendar, seu celular apitará na hora sem depender do WhatsApp.
+            Canal conectado ao aplicativo <strong>ntfy</strong>. Sempre que um cliente agendar ou cancelar, seu celular apitará na hora.
           </p>
           <input id="cfg-ntfy-topic" type="text" placeholder="Ex: erikis-barbeiro-97" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none" />
           <div class="flex gap-2">
@@ -624,9 +624,10 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM FIREBASE EMBUTIDO EM TEMPO REAL
+    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP E NTFY.SH INTEGRADOS
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
+    const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
     const STORAGE_KEY = "erikis_barbeiro_v3";
 
     const DEFAULT_STATE = {
@@ -636,7 +637,7 @@
         address: "Centro — Atendimento de Seg a Sáb, 09h às 20h",
         pin: "1234",
         firebaseUrl: DEFAULT_FIREBASE_URL,
-        ntfyTopic: ""
+        ntfyTopic: DEFAULT_NTFY_TOPIC
       },
       services: [
         { id: "s1", name: "Corte Degradê / Social", price: 35, duration: 30 },
@@ -683,7 +684,8 @@
           const mergedSettings = {
             ...DEFAULT_STATE.settings,
             ...(parsed.settings || {}),
-            firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL
+            firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL,
+            ntfyTopic: (parsed.settings && parsed.settings.ntfyTopic) || DEFAULT_NTFY_TOPIC
           };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           return {
@@ -739,6 +741,7 @@
         if (cloudData && typeof cloudData === "object") {
           const mergedSettings = { ...state.settings, ...(cloudData.settings || {}) };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
+          mergedSettings.ntfyTopic = mergedSettings.ntfyTopic || DEFAULT_NTFY_TOPIC;
           const merged = {
             settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
@@ -782,20 +785,16 @@
     setInterval(() => pullFromCloud(false), 4000);
 
     // =========================================================================
-    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH
+    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH (SEM BLOQUEIO CORS)
     // =========================================================================
-    function sendNtfyPush(title, body, priority = "high") {
-      const topic = (state.settings.ntfyTopic || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    function sendNtfyPush(title, body) {
+      const topic = (state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC).trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!topic) return;
 
       fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
         method: "POST",
-        headers: {
-          "Title": title,
-          "Priority": priority,
-          "Tags": "scissors,calendar"
-        },
-        body: body
+        mode: "no-cors",
+        body: `${title}\n${body}`
       }).catch(() => {});
     }
 
@@ -1066,11 +1065,12 @@
         `Serviço: ${booking.services.join(" + ")} (${formatCurrency(booking.total)})\n` +
         `WhatsApp: ${booking.clientPhone}` +
         (booking.notes ? `\nObs: ${booking.notes}` : "");
-      sendNtfyPush(pushTitle, pushBody, "high");
+      sendNtfyPush(pushTitle, pushBody);
 
       localStorage.setItem("erikis_last_phone", phone);
       document.getElementById("search-client-phone").value = phone;
 
+      // 2. Prepara e abre automaticamente a mensagem no WhatsApp
       const rawText =
         `💈 *NOVO AGENDAMENTO - ${state.settings.name}*\n\n` +
         `👤 *Cliente:* ${booking.clientName}\n` +
@@ -1100,7 +1100,7 @@
         showToast("Agendado! Abrindo seu WhatsApp...");
         setTimeout(() => {
           window.location.href = waUrl;
-        }, 400);
+        }, 450);
       } else {
         openModal("modal-success");
       }
@@ -1163,8 +1163,7 @@
         await pushToCloud();
         sendNtfyPush(
           `Cancelamento: ${cancelled.clientName}`,
-          `Horário de ${formatDateBR(cancelled.date)} às ${cancelled.time} foi cancelado e voltou a ficar livre.`,
-          "default"
+          `Horário de ${formatDateBR(cancelled.date)} às ${cancelled.time} foi cancelado e voltou a ficar livre.`
         );
         refreshUI();
         showToast("Agendamento cancelado.");
@@ -1402,7 +1401,7 @@
       document.getElementById("cfg-address").value = state.settings.address;
       document.getElementById("cfg-pin").value = state.settings.pin;
       document.getElementById("cfg-firebase-url").value = state.settings.firebaseUrl || DEFAULT_FIREBASE_URL;
-      document.getElementById("cfg-ntfy-topic").value = state.settings.ntfyTopic || "";
+      document.getElementById("cfg-ntfy-topic").value = state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC;
       renderSettingsLists();
       switchSettingsTab("geral");
       openModal("modal-settings");
@@ -1438,15 +1437,11 @@
     }
 
     function testNtfyNotification() {
-      const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!topic) {
-        return showToast("Digite primeiro o nome do seu canal ntfy.");
-      }
+      const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "") || DEFAULT_NTFY_TOPIC;
       state.settings.ntfyTopic = topic;
       sendNtfyPush(
         `Teste - ${state.settings.name}`,
-        "Seu celular está conectado e pronto para avisar novos agendamentos!",
-        "high"
+        "Seu celular está conectado e pronto para avisar novos agendamentos!"
       );
       showToast("Alerta enviado! Verifique a barra de notificações do celular.");
     }
