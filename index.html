@@ -292,7 +292,7 @@
               Conectado em Tempo Real
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, caixa diário, bloqueios e configurações.</p>
+          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, caixa diário, bloqueios e notificações.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openQuickBookingModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -513,8 +513,8 @@
           <input id="cfg-name" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <div>
-          <label class="text-xs text-zinc-400 block mb-1">WhatsApp da Barbearia (com DDI 55 + DDD, ex: 5587999999999)</label>
-          <input id="cfg-whatsapp" type="text" placeholder="5587999999999" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+          <label class="text-xs text-zinc-400 block mb-1">WhatsApp da Barbearia (com 55 + DDD, ex: 5587991647872)</label>
+          <input id="cfg-whatsapp" type="text" placeholder="5587991647872" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <div>
           <label class="text-xs text-zinc-400 block mb-1">Endereço / Horário de Funcionamento</label>
@@ -550,22 +550,28 @@
 
       <!-- Sub-aba Notificações & Nuvem -->
       <div id="sview-nuvem" class="hidden space-y-4 text-sm">
-        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <!-- Canal ntfy.sh -->
+        <div class="bg-zinc-950 border border-amber-500/30 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-emerald-400">Aviso Automático no WhatsApp (CallMeBot)</span>
+            <span class="font-bold text-amber-400 flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i> Alerta Instantâneo no Celular (ntfy.sh)
+            </span>
           </div>
-          <p class="text-xs text-zinc-400">Opcional: cole sua APIKey gratuita do CallMeBot para receber uma mensagem silenciosa no seu WhatsApp toda vez que um cliente agendar.</p>
-          <input id="cfg-callmebot-key" type="text" placeholder="Ex: 1234567" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Digite o nome do seu canal privado criado no aplicativo <strong>ntfy</strong>. Sempre que um cliente agendar, seu celular apitará na hora sem depender do WhatsApp.
+          </p>
+          <input id="cfg-ntfy-topic" type="text" placeholder="Ex: erikis-barbeiro-97" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none" />
           <div class="flex gap-2">
-            <button onclick="saveNotificationSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
-              Salvar APIKey
+            <button onclick="saveNtfySettings()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              Salvar Canal ntfy
             </button>
-            <button onclick="testWhatsAppNotification()" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-semibold text-xs transition">
-              Testar Envio
+            <button onclick="testNtfyNotification()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-semibold text-xs transition">
+              Testar Alerta
             </button>
           </div>
         </div>
 
+        <!-- Firebase Realtime Database -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <span class="font-bold text-white">Firebase Realtime Database</span>
@@ -577,6 +583,7 @@
           </button>
         </div>
 
+        <!-- Backup -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2">
           <span class="font-bold text-white block">Backup & Arquivos PWA</span>
           <div class="flex flex-wrap gap-2 pt-1">
@@ -625,11 +632,11 @@
     const DEFAULT_STATE = {
       settings: {
         name: "ERIKIS BARBEIRO",
-        whatsapp: "5587999999999",
+        whatsapp: "5587991647872",
         address: "Centro — Atendimento de Seg a Sáb, 09h às 20h",
         pin: "1234",
         firebaseUrl: DEFAULT_FIREBASE_URL,
-        callmebotKey: ""
+        ntfyTopic: ""
       },
       services: [
         { id: "s1", name: "Corte Degradê / Social", price: 35, duration: 30 },
@@ -659,17 +666,28 @@
     // =========================================================================
     // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
     // =========================================================================
+    function normalizeBrazilPhone(raw) {
+      let digits = String(raw || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+        digits = "55" + digits;
+      }
+      return digits;
+    }
+
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const mergedSettings = {
+            ...DEFAULT_STATE.settings,
+            ...(parsed.settings || {}),
+            firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL
+          };
+          mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           return {
-            settings: {
-              ...DEFAULT_STATE.settings,
-              ...(parsed.settings || {}),
-              firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL
-            },
+            settings: mergedSettings,
             services: parsed.services && parsed.services.length ? parsed.services : DEFAULT_STATE.services,
             barbers: parsed.barbers && parsed.barbers.length ? parsed.barbers : DEFAULT_STATE.barbers,
             bookings: Array.isArray(parsed.bookings) ? parsed.bookings : []
@@ -719,8 +737,10 @@
         setCloudIndicator(true);
 
         if (cloudData && typeof cloudData === "object") {
+          const mergedSettings = { ...state.settings, ...(cloudData.settings || {}) };
+          mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           const merged = {
-            settings: { ...state.settings, ...(cloudData.settings || {}) },
+            settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
             barbers: Array.isArray(cloudData.barbers) && cloudData.barbers.length ? cloudData.barbers : state.barbers,
             bookings: Array.isArray(cloudData.bookings) ? cloudData.bookings : []
@@ -762,15 +782,21 @@
     setInterval(() => pullFromCloud(false), 4000);
 
     // =========================================================================
-    // NOTIFICAÇÃO SILENCIOSA EM TEMPO REAL VIA CALLMEBOT (WHATSAPP)
+    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH
     // =========================================================================
-    function dispatchCallMeBotAlert(rawMessage) {
-      const phone = (state.settings.whatsapp || "").replace(/\D/g, "");
-      const apiKey = (state.settings.callmebotKey || "").trim();
-      if (!phone || !apiKey) return;
+    function sendNtfyPush(title, body, priority = "high") {
+      const topic = (state.settings.ntfyTopic || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!topic) return;
 
-      const url = `https://api.callmebot.com/whatsapp.php?phone=${phone}&text=${encodeURIComponent(rawMessage)}&apikey=${encodeURIComponent(apiKey)}`;
-      fetch(url, { mode: "no-cors" }).catch(() => {});
+      fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+        method: "POST",
+        headers: {
+          "Title": title,
+          "Priority": priority,
+          "Tags": "scissors,calendar"
+        },
+        body: body
+      }).catch(() => {});
     }
 
     // =========================================================================
@@ -1033,6 +1059,15 @@
       state.bookings.push(booking);
       await pushToCloud();
 
+      // 1. Dispara alerta push instantâneo no seu celular via ntfy.sh
+      const pushTitle = `Novo Agendamento: ${booking.clientName}`;
+      const pushBody =
+        `${formatDateBR(booking.date)} às ${booking.time} • ${booking.barberName}\n` +
+        `Serviço: ${booking.services.join(" + ")} (${formatCurrency(booking.total)})\n` +
+        `WhatsApp: ${booking.clientPhone}` +
+        (booking.notes ? `\nObs: ${booking.notes}` : "");
+      sendNtfyPush(pushTitle, pushBody, "high");
+
       localStorage.setItem("erikis_last_phone", phone);
       document.getElementById("search-client-phone").value = phone;
 
@@ -1046,11 +1081,7 @@
         `💰 *Valor:* ${formatCurrency(booking.total)}` +
         (booking.notes ? `\n📝 *Obs:* ${booking.notes}` : "");
 
-      // 1. Dispara notificação automática silenciosa via CallMeBot (se APIKey estiver configurada)
-      dispatchCallMeBotAlert(rawText);
-
-      // 2. Prepara link direto para o WhatsApp da barbearia
-      const shopPhone = (state.settings.whatsapp || "").replace(/\D/g, "");
+      const shopPhone = normalizeBrazilPhone(state.settings.whatsapp);
       const waUrl = `https://wa.me/${shopPhone}?text=${encodeURIComponent(rawText)}`;
 
       document.getElementById("modal-success-details").innerHTML = `
@@ -1065,8 +1096,7 @@
       selectedTime = "";
       refreshUI();
 
-      // 3. Direciona automaticamente para o seu WhatsApp sem precisar clicar em outro botão
-      if (shopPhone && shopPhone.length >= 10) {
+      if (shopPhone && shopPhone.length >= 12) {
         showToast("Agendado! Abrindo seu WhatsApp...");
         setTimeout(() => {
           window.location.href = waUrl;
@@ -1128,8 +1158,14 @@
       if (!confirm("Deseja realmente cancelar este agendamento?")) return;
       const idx = state.bookings.findIndex(b => b.id === id);
       if (idx !== -1) {
+        const cancelled = state.bookings[idx];
         state.bookings[idx].status = "cancelled";
         await pushToCloud();
+        sendNtfyPush(
+          `Cancelamento: ${cancelled.clientName}`,
+          `Horário de ${formatDateBR(cancelled.date)} às ${cancelled.time} foi cancelado e voltou a ficar livre.`,
+          "default"
+        );
         refreshUI();
         showToast("Agendamento cancelado.");
       }
@@ -1228,7 +1264,7 @@
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-bold text-white text-sm">${b.clientName}</span>
-                  ${b.clientPhone ? `<a href="https://wa.me/55${b.clientPhone.replace(/\D/g, '')}" target="_blank" class="text-xs text-emerald-400 hover:underline">${b.clientPhone}</a>` : ''}
+                  ${b.clientPhone ? `<a href="https://wa.me/${normalizeBrazilPhone(b.clientPhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${b.clientPhone}</a>` : ''}
                   ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Pago (${b.paymentMethod || 'OK'})</span>` : ''}
                   ${isCancelled ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-400 font-semibold">Cancelado</span>` : ''}
                 </div>
@@ -1366,7 +1402,7 @@
       document.getElementById("cfg-address").value = state.settings.address;
       document.getElementById("cfg-pin").value = state.settings.pin;
       document.getElementById("cfg-firebase-url").value = state.settings.firebaseUrl || DEFAULT_FIREBASE_URL;
-      document.getElementById("cfg-callmebot-key").value = state.settings.callmebotKey || "";
+      document.getElementById("cfg-ntfy-topic").value = state.settings.ntfyTopic || "";
       renderSettingsLists();
       switchSettingsTab("geral");
       openModal("modal-settings");
@@ -1384,7 +1420,8 @@
 
     async function saveGeneralSettings() {
       state.settings.name = document.getElementById("cfg-name").value.trim() || "ERIKIS BARBEIRO";
-      state.settings.whatsapp = document.getElementById("cfg-whatsapp").value.replace(/\D/g, "");
+      state.settings.whatsapp = normalizeBrazilPhone(document.getElementById("cfg-whatsapp").value);
+      document.getElementById("cfg-whatsapp").value = state.settings.whatsapp;
       state.settings.address = document.getElementById("cfg-address").value.trim();
       state.settings.pin = document.getElementById("cfg-pin").value.trim() || "1234";
       await pushToCloud();
@@ -1392,21 +1429,26 @@
       showToast("Configurações salvas e sincronizadas!");
     }
 
-    async function saveNotificationSettings() {
-      state.settings.callmebotKey = document.getElementById("cfg-callmebot-key").value.trim();
+    async function saveNtfySettings() {
+      const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      document.getElementById("cfg-ntfy-topic").value = topic;
+      state.settings.ntfyTopic = topic;
       await pushToCloud();
-      showToast("APIKey salva com sucesso!");
+      showToast(topic ? `Canal "${topic}" salvo e sincronizado!` : "Notificações ntfy desativadas.");
     }
 
-    function testWhatsAppNotification() {
-      const phone = (state.settings.whatsapp || "").replace(/\D/g, "");
-      const key = document.getElementById("cfg-callmebot-key").value.trim();
-      if (!phone || !key) {
-        return showToast("Cadastre seu WhatsApp (aba Barbearia) e a APIKey primeiro.");
+    function testNtfyNotification() {
+      const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!topic) {
+        return showToast("Digite primeiro o nome do seu canal ntfy.");
       }
-      state.settings.callmebotKey = key;
-      dispatchCallMeBotAlert(`✅ Teste de notificação da *${state.settings.name}* funcionando!`);
-      showToast("Teste enviado! Verifique seu WhatsApp.");
+      state.settings.ntfyTopic = topic;
+      sendNtfyPush(
+        `Teste - ${state.settings.name}`,
+        "Seu celular está conectado e pronto para avisar novos agendamentos!",
+        "high"
+      );
+      showToast("Alerta enviado! Verifique a barra de notificações do celular.");
     }
 
     function renderSettingsLists() {
