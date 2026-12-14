@@ -211,10 +211,10 @@
 
             <!-- Grade de Horários -->
             <div class="flex items-center justify-between text-xs text-zinc-400 mb-2.5">
-              <span>Horários disponíveis</span>
+              <span id="times-grid-subtitle">Horários disponíveis</span>
               <span class="flex items-center gap-3">
                 <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Selecionado</span>
-                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-zinc-700"></span> Ocupado</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-zinc-700"></span> Indisponível</span>
               </span>
             </div>
             <div id="times-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
@@ -560,9 +560,21 @@
           <label class="text-xs text-zinc-400 block mb-1">Data</label>
           <input id="block-date" type="date" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
-        <div>
-          <label class="text-xs text-zinc-400 block mb-1">Horário</label>
-          <select id="block-time" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Horário Inicial</label>
+            <select id="block-time" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none"></select>
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Duração do Bloqueio</label>
+            <select id="block-duration" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none">
+              <option value="30">30 minutos</option>
+              <option value="60">1 hora (2 blocos)</option>
+              <option value="90">1h 30min (3 blocos)</option>
+              <option value="120">2 horas (4 blocos)</option>
+              <option value="240">4 horas (Meio turno)</option>
+            </select>
+          </div>
         </div>
         <div>
           <label class="text-xs text-zinc-400 block mb-1">Motivo (Almoço, Folga, etc.)</label>
@@ -587,13 +599,14 @@
 
       <!-- Abas Internas -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
-        <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950">Barbearia & PIN</button>
-        <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Cartão Fidelidade</button>
-        <button onclick="switchSettingsTab('reativacao')" id="stab-reativacao" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Hora de Voltar</button>
-        <button onclick="switchSettingsTab('lembrete')" id="stab-lembrete" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Aviso do Dia</button>
-        <button onclick="switchSettingsTab('servicos')" id="stab-servicos" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Serviços</button>
-        <button onclick="switchSettingsTab('equipe')" id="stab-equipe" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Equipe</button>
-        <button onclick="switchSettingsTab('nuvem')" id="stab-nuvem" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Notificações & Nuvem</button>
+        <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 shrink-0">Barbearia & PIN</button>
+        <button onclick="switchSettingsTab('agenda')" id="stab-agenda" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Agenda & Expediente</button>
+        <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Cartão Fidelidade</button>
+        <button onclick="switchSettingsTab('reativacao')" id="stab-reativacao" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Hora de Voltar</button>
+        <button onclick="switchSettingsTab('lembrete')" id="stab-lembrete" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Aviso do Dia</button>
+        <button onclick="switchSettingsTab('servicos')" id="stab-servicos" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Serviços</button>
+        <button onclick="switchSettingsTab('equipe')" id="stab-equipe" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Equipe & Folgas</button>
+        <button onclick="switchSettingsTab('nuvem')" id="stab-nuvem" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Notificações & Nuvem</button>
       </div>
 
       <!-- Sub-aba Geral -->
@@ -615,6 +628,59 @@
           <input id="cfg-pin" type="text" maxlength="8" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <button onclick="saveGeneralSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-sm">Salvar Alterações</button>
+      </div>
+
+      <!-- Sub-aba Agenda & Expediente -->
+      <div id="sview-agenda" class="hidden space-y-4 text-sm">
+        <div>
+          <label class="text-xs text-zinc-400 block mb-2">Dias de Funcionamento da Barbearia (toque para abrir/fechar)</label>
+          <div id="cfg-open-days" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Abertura do Expediente</label>
+            <select id="cfg-work-start" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Fechamento do Expediente</label>
+            <select id="cfg-work-end" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+          </div>
+        </div>
+
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">Intervalo de Almoço Fixo Diário</span>
+            <input id="cfg-lunch-enabled" type="checkbox" class="w-4 h-4 accent-amber-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Início do Almoço</label>
+              <select id="cfg-lunch-start" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Retorno do Almoço</label>
+              <select id="cfg-lunch-end" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Antecedência mínima para o cliente cancelar pelo app</label>
+          <select id="cfg-cancel-min-hours" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <option value="0">Sem limite (pode cancelar a qualquer momento)</option>
+            <option value="1">Até 1 hora antes do horário</option>
+            <option value="2">Até 2 horas antes do horário (Recomendado)</option>
+            <option value="3">Até 3 horas antes do horário</option>
+            <option value="6">Até 6 horas antes do horário</option>
+            <option value="12">Até 12 horas antes do horário</option>
+          </select>
+          <p class="text-[11px] text-zinc-500 mt-1">Faltando menos que esse prazo, o cliente é direcionado para falar no WhatsApp da barbearia.</p>
+        </div>
+
+        <button onclick="saveScheduleSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+          Salvar Regras da Agenda
+        </button>
       </div>
 
       <!-- Sub-aba Cartão Fidelidade -->
@@ -698,14 +764,15 @@
         <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800">
           <input id="new-srv-name" type="text" placeholder="Nome do serviço" class="col-span-3 sm:col-span-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
           <input id="new-srv-price" type="number" placeholder="Preço (R$)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="new-srv-dur" type="number" placeholder="Minutos (30)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="new-srv-dur" type="number" step="15" placeholder="Minutos (30 ou 60)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
         </div>
         <button onclick="addService()" class="w-full py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs">+ Adicionar Serviço</button>
       </div>
 
-      <!-- Sub-aba Equipe -->
+      <!-- Sub-aba Equipe & Folgas -->
       <div id="sview-equipe" class="hidden space-y-3 text-sm">
-        <div id="cfg-barbers-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        <p class="text-[11px] text-zinc-400">Toque nos dias da semana abaixo de cada barbeiro para marcar os <strong>dias de folga</strong> dele.</p>
+        <div id="cfg-barbers-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800">
           <input id="new-brb-name" type="text" placeholder="Nome do barbeiro" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
           <input id="new-brb-role" type="text" placeholder="Especialidade (ex: Degradê & Barba)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
@@ -789,7 +856,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH, FIDELIDADE E REATIVAÇÃO
+    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH, FIDELIDADE E AGENDA INTELIGENTE
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
@@ -810,6 +877,7 @@
 
     const STORAGE_KEY = "erikis_barbeiro_v3";
     const OWNED_BOOKINGS_KEY = "erikis_owned_bookings_v1";
+    const DAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
     const DEFAULT_STATE = {
       settings: {
@@ -825,7 +893,14 @@
         loyaltyTarget: 10,
         loyaltyReward: "1 Corte Grátis",
         reactivationDays: 20,
-        reactivationTemplate: DEFAULT_REACTIVATION_TEMPLATE
+        reactivationTemplate: DEFAULT_REACTIVATION_TEMPLATE,
+        openDays: [1, 2, 3, 4, 5, 6],
+        workStart: "09:00",
+        workEnd: "20:00",
+        lunchEnabled: true,
+        lunchStart: "12:00",
+        lunchEnd: "13:30",
+        cancelMinHours: 2
       },
       services: [
         { id: "s1", name: "Corte Degradê / Social", price: 35, duration: 30 },
@@ -836,9 +911,9 @@
         { id: "s6", name: "Pigmentação / Luzes", price: 50, duration: 60 }
       ],
       barbers: [
-        { id: "b1", name: "Erikis", role: "Barbeiro Master • Degradê & Barba" },
-        { id: "b2", name: "Lucas", role: "Especialista em Cortes Modernos" },
-        { id: "b3", name: "Rafael", role: "Clássico & Barboterapia" }
+        { id: "b1", name: "Erikis", role: "Barbeiro Master • Degradê & Barba", offDays: [] },
+        { id: "b2", name: "Lucas", role: "Especialista em Cortes Modernos", offDays: [] },
+        { id: "b3", name: "Rafael", role: "Clássico & Barboterapia", offDays: [] }
       ],
       bookings: [],
       reactivationLog: {}
@@ -847,7 +922,7 @@
     let state = loadLocalState();
     let selectedServices = ["s1"];
     let selectedBarber = "b1";
-    let selectedDate = getTodayISO();
+    let selectedDate = getNextAvailableDateISO();
     let selectedTime = "";
     let redeemLoyaltyActive = false;
     let adminUnlocked = false;
@@ -855,6 +930,123 @@
     let completingBookingId = null;
     let pendingCancelId = null;
     let deferredPrompt = null;
+    let draftOpenDays = [...state.settings.openDays];
+
+    // =========================================================================
+    // MOTOR DA AGENDA INTELIGENTE (DURAÇÃO REAL, EXPEDIENTE, ALMOÇO E FOLGAS)
+    // =========================================================================
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return 0;
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function getDayOfWeekFromISO(iso) {
+      if (!iso) return 1;
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay();
+    }
+
+    function getSelectedTotalDuration() {
+      const chosen = state.services.filter(s => selectedServices.includes(s.id));
+      const sum = chosen.reduce((acc, s) => acc + Number(s.duration || 30), 0);
+      return Math.max(30, sum);
+    }
+
+    function getBookingDuration(booking) {
+      if (booking && Number(booking.duration) > 0) return Number(booking.duration);
+      if (booking && Array.isArray(booking.services) && booking.services.length) {
+        let inferred = 0;
+        booking.services.forEach(srvName => {
+          const found = state.services.find(s => s.name === srvName);
+          inferred += found ? Number(found.duration || 30) : 30;
+        });
+        if (inferred > 0) return inferred;
+      }
+      return 30;
+    }
+
+    function isShopOpenOnDate(iso) {
+      const openDays = Array.isArray(state.settings.openDays) ? state.settings.openDays : [1, 2, 3, 4, 5, 6];
+      return openDays.includes(getDayOfWeekFromISO(iso));
+    }
+
+    function isBarberAvailableOnDate(barberId, iso) {
+      if (!isShopOpenOnDate(iso)) return false;
+      const barber = state.barbers.find(b => b.id === barberId);
+      if (!barber) return false;
+      const offDays = Array.isArray(barber.offDays) ? barber.offDays : [];
+      return !offDays.includes(getDayOfWeekFromISO(iso));
+    }
+
+    function getNextAvailableDateISO() {
+      for (let i = 0; i < 14; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const offset = d.getTimezoneOffset() * 60000;
+        const iso = new Date(d - offset).toISOString().split("T")[0];
+        if (isShopOpenOnDate(iso)) return iso;
+      }
+      return getTodayISO();
+    }
+
+    function isDuringLunch(startMin, endMin) {
+      if (!state.settings.lunchEnabled) return false;
+      const lunchStart = timeToMinutes(state.settings.lunchStart || "12:00");
+      const lunchEnd = timeToMinutes(state.settings.lunchEnd || "13:30");
+      if (lunchEnd <= lunchStart) return false;
+      return startMin < lunchEnd && endMin > lunchStart;
+    }
+
+    function generateWorkSlots() {
+      const startMin = timeToMinutes(state.settings.workStart || "09:00");
+      const endMin = timeToMinutes(state.settings.workEnd || "20:00");
+      const slots = [];
+      for (let m = startMin; m < endMin; m += 30) {
+        slots.push(minutesToTime(m));
+      }
+      return slots;
+    }
+
+    function generateAllDaySlots() {
+      const slots = [];
+      for (let m = 7 * 60; m <= 22 * 60; m += 30) {
+        slots.push(minutesToTime(m));
+      }
+      return slots;
+    }
+
+    // Verifica se um intervalo [startTime, startTime + durationMinutes) está 100% livre
+    function isRangeAvailable(date, startTime, durationMinutes, barberId) {
+      if (!isBarberAvailableOnDate(barberId, date)) return false;
+
+      const startMin = timeToMinutes(startTime);
+      const endMin = startMin + Math.max(30, Number(durationMinutes || 30));
+      const workStart = timeToMinutes(state.settings.workStart || "09:00");
+      const workEnd = timeToMinutes(state.settings.workEnd || "20:00");
+
+      if (startMin < workStart || endMin > workEnd) return false;
+      if (isDuringLunch(startMin, endMin)) return false;
+
+      const dayBookings = state.bookings.filter(
+        b => b.date === date && b.barberId === barberId && b.status !== "cancelled"
+      );
+
+      for (const b of dayBookings) {
+        const bStart = timeToMinutes(b.time);
+        const bEnd = bStart + getBookingDuration(b);
+        if (startMin < bEnd && endMin > bStart) {
+          return false;
+        }
+      }
+      return true;
+    }
 
     // =========================================================================
     // CONTROLE DE PROPRIEDADE E CÓDIGO PESSOAL DE CANCELAMENTO
@@ -1142,13 +1334,24 @@
             loyaltyTarget: Number((parsed.settings && parsed.settings.loyaltyTarget) || 10),
             loyaltyReward: (parsed.settings && parsed.settings.loyaltyReward) || "1 Corte Grátis",
             reactivationDays: Number((parsed.settings && parsed.settings.reactivationDays) || 20),
-            reactivationTemplate: (parsed.settings && parsed.settings.reactivationTemplate) || DEFAULT_REACTIVATION_TEMPLATE
+            reactivationTemplate: (parsed.settings && parsed.settings.reactivationTemplate) || DEFAULT_REACTIVATION_TEMPLATE,
+            openDays: parsed.settings && Array.isArray(parsed.settings.openDays) ? parsed.settings.openDays : [1, 2, 3, 4, 5, 6],
+            workStart: (parsed.settings && parsed.settings.workStart) || "09:00",
+            workEnd: (parsed.settings && parsed.settings.workEnd) || "20:00",
+            lunchEnabled: parsed.settings && typeof parsed.settings.lunchEnabled === "boolean" ? parsed.settings.lunchEnabled : true,
+            lunchStart: (parsed.settings && parsed.settings.lunchStart) || "12:00",
+            lunchEnd: (parsed.settings && parsed.settings.lunchEnd) || "13:30",
+            cancelMinHours: parsed.settings && parsed.settings.cancelMinHours !== undefined ? Number(parsed.settings.cancelMinHours) : 2
           };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
+          const barbers = (parsed.barbers && parsed.barbers.length ? parsed.barbers : DEFAULT_STATE.barbers).map(b => ({
+            ...b,
+            offDays: Array.isArray(b.offDays) ? b.offDays : []
+          }));
           return {
             settings: mergedSettings,
             services: parsed.services && parsed.services.length ? parsed.services : DEFAULT_STATE.services,
-            barbers: parsed.barbers && parsed.barbers.length ? parsed.barbers : DEFAULT_STATE.barbers,
+            barbers,
             bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
             reactivationLog: parsed.reactivationLog && typeof parsed.reactivationLog === "object" ? parsed.reactivationLog : {}
           };
@@ -1207,11 +1410,23 @@
           mergedSettings.loyaltyReward = mergedSettings.loyaltyReward || "1 Corte Grátis";
           mergedSettings.reactivationDays = Number(mergedSettings.reactivationDays || 20);
           mergedSettings.reactivationTemplate = mergedSettings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
+          mergedSettings.openDays = Array.isArray(mergedSettings.openDays) ? mergedSettings.openDays : [1, 2, 3, 4, 5, 6];
+          mergedSettings.workStart = mergedSettings.workStart || "09:00";
+          mergedSettings.workEnd = mergedSettings.workEnd || "20:00";
+          mergedSettings.lunchEnabled = typeof mergedSettings.lunchEnabled === "boolean" ? mergedSettings.lunchEnabled : true;
+          mergedSettings.lunchStart = mergedSettings.lunchStart || "12:00";
+          mergedSettings.lunchEnd = mergedSettings.lunchEnd || "13:30";
+          mergedSettings.cancelMinHours = mergedSettings.cancelMinHours !== undefined ? Number(mergedSettings.cancelMinHours) : 2;
+
+          const barbers = (Array.isArray(cloudData.barbers) && cloudData.barbers.length ? cloudData.barbers : state.barbers).map(b => ({
+            ...b,
+            offDays: Array.isArray(b.offDays) ? b.offDays : []
+          }));
 
           const merged = {
             settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
-            barbers: Array.isArray(cloudData.barbers) && cloudData.barbers.length ? cloudData.barbers : state.barbers,
+            barbers,
             bookings: Array.isArray(cloudData.bookings) ? cloudData.bookings : [],
             reactivationLog: cloudData.reactivationLog && typeof cloudData.reactivationLog === "object" ? cloudData.reactivationLog : (state.reactivationLog || {})
           };
@@ -1366,16 +1581,7 @@
       const el = document.getElementById("toast");
       document.getElementById("toast-msg").textContent = msg;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3200);
-    }
-
-    function generateTimeSlots() {
-      const slots = [];
-      for (let h = 9; h <= 19; h++) {
-        slots.push(`${String(h).padStart(2, "0")}:00`);
-        slots.push(`${String(h).padStart(2, "0")}:30`);
-      }
-      return slots;
+      setTimeout(() => el.classList.add("hidden"), 3400);
     }
 
     // =========================================================================
@@ -1387,6 +1593,10 @@
 
       if (!state.barbers.find(b => b.id === selectedBarber) && state.barbers.length) {
         selectedBarber = state.barbers[0].id;
+      }
+
+      if (selectedTime && !isRangeAvailable(selectedDate, selectedTime, getSelectedTotalDuration(), selectedBarber)) {
+        selectedTime = "";
       }
 
       renderServices();
@@ -1429,7 +1639,12 @@
       } else {
         selectedServices.push(id);
       }
+      if (selectedTime && !isRangeAvailable(selectedDate, selectedTime, getSelectedTotalDuration(), selectedBarber)) {
+        selectedTime = "";
+        showToast("Horário anterior desmarcado pois a nova duração exige mais tempo livre.");
+      }
       renderServices();
+      renderTimesGrid();
       updateSummary();
       lucide.createIcons();
     }
@@ -1438,6 +1653,8 @@
       const container = document.getElementById("barbers-list");
       container.innerHTML = state.barbers.map(brb => {
         const active = selectedBarber === brb.id;
+        const offDays = Array.isArray(brb.offDays) ? brb.offDays : [];
+        const offLabel = offDays.length ? `Folga: ${offDays.map(d => DAYS_SHORT[d]).join(", ")}` : "";
         return `
           <div onclick="selectBarber('${brb.id}')" class="cursor-pointer rounded-xl p-3.5 border transition flex items-center gap-3 ${active ? 'bg-amber-500/10 border-amber-500' : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700'}">
             <div class="w-10 h-10 rounded-full bg-zinc-800 border border-amber-500/30 flex items-center justify-center font-display font-bold text-amber-400 shrink-0">
@@ -1446,6 +1663,7 @@
             <div class="min-w-0">
               <div class="font-bold text-sm text-white truncate">${brb.name}</div>
               <div class="text-[11px] text-zinc-400 truncate">${brb.role}</div>
+              ${offLabel ? `<div class="text-[10px] text-amber-400/80 truncate mt-0.5">${offLabel}</div>` : ''}
             </div>
           </div>
         `;
@@ -1462,7 +1680,6 @@
 
     function renderDatesCarousel() {
       const container = document.getElementById("dates-carousel");
-      const daysWeek = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
       const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
       let html = "";
 
@@ -1472,12 +1689,19 @@
         const offset = d.getTimezoneOffset() * 60000;
         const iso = new Date(d - offset).toISOString().split("T")[0];
         const active = selectedDate === iso;
+        const shopOpen = isShopOpenOnDate(iso);
 
         html += `
-          <button onclick="selectDate('${iso}')" class="shrink-0 w-16 py-2.5 rounded-xl border text-center transition ${active ? 'bg-amber-500 border-amber-400 text-zinc-950 font-bold' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'}">
-            <span class="block text-[10px] uppercase ${active ? 'text-zinc-900' : 'text-zinc-400'}">${i === 0 ? 'Hoje' : daysWeek[d.getDay()]}</span>
+          <button onclick="selectDate('${iso}')" class="shrink-0 w-16 py-2.5 rounded-xl border text-center transition ${
+            active
+              ? 'bg-amber-500 border-amber-400 text-zinc-950 font-bold'
+              : !shopOpen
+              ? 'bg-zinc-950/60 border-zinc-800/60 text-zinc-600'
+              : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+          }">
+            <span class="block text-[10px] uppercase ${active ? 'text-zinc-900' : 'text-zinc-400'}">${i === 0 ? 'Hoje' : DAYS_SHORT[d.getDay()]}</span>
             <span class="block text-base font-bold leading-tight my-0.5">${String(d.getDate()).padStart(2, '0')}</span>
-            <span class="block text-[10px] ${active ? 'text-zinc-900' : 'text-zinc-500'}">${months[d.getMonth()]}</span>
+            <span class="block text-[10px] ${active ? 'text-zinc-900' : !shopOpen ? 'text-rose-400/80 font-semibold' : 'text-zinc-500'}">${!shopOpen ? 'Fechado' : months[d.getMonth()]}</span>
           </button>
         `;
       }
@@ -1492,15 +1716,6 @@
       updateSummary();
     }
 
-    function isSlotOccupied(date, time, barberId) {
-      return state.bookings.some(b =>
-        b.date === date &&
-        b.time === time &&
-        b.barberId === barberId &&
-        b.status !== "cancelled"
-      );
-    }
-
     function isSlotPast(date, time) {
       if (date !== getTodayISO()) return false;
       const now = new Date();
@@ -1510,15 +1725,39 @@
 
     function renderTimesGrid() {
       const container = document.getElementById("times-grid");
-      const slots = generateTimeSlots();
+      const subtitle = document.getElementById("times-grid-subtitle");
+      const duration = getSelectedTotalDuration();
+      const barber = state.barbers.find(b => b.id === selectedBarber);
+
+      if (!isShopOpenOnDate(selectedDate)) {
+        subtitle.textContent = "Barbearia fechada nesta data";
+        container.innerHTML = `
+          <div class="col-span-full rounded-xl bg-zinc-900/70 border border-zinc-800 p-4 text-center text-xs text-zinc-400">
+            A barbearia não abre neste dia da semana. Escolha outra data acima.
+          </div>
+        `;
+        return;
+      }
+
+      if (!isBarberAvailableOnDate(selectedBarber, selectedDate)) {
+        subtitle.textContent = `${barber ? barber.name : "Profissional"} em folga nesta data`;
+        container.innerHTML = `
+          <div class="col-span-full rounded-xl bg-zinc-900/70 border border-zinc-800 p-4 text-center text-xs text-zinc-400">
+            <strong>${barber ? barber.name : "Este profissional"}</strong> está de folga neste dia da semana. Selecione outro barbeiro ou outra data.
+          </div>
+        `;
+        return;
+      }
+
+      subtitle.textContent = `Horários livres para ${duration} min de atendimento`;
+      const slots = generateWorkSlots();
 
       container.innerHTML = slots.map(time => {
-        const occupied = isSlotOccupied(selectedDate, time, selectedBarber);
         const past = isSlotPast(selectedDate, time);
-        const disabled = occupied || past;
-        const active = selectedTime === time && !disabled;
+        const fits = !past && isRangeAvailable(selectedDate, time, duration, selectedBarber);
+        const active = selectedTime === time && fits;
 
-        if (disabled) {
+        if (!fits) {
           return `<button disabled class="py-2.5 rounded-xl bg-zinc-900/40 border border-zinc-800/60 text-zinc-600 text-xs font-medium line-through cursor-not-allowed">${time}</button>`;
         }
         return `
@@ -1540,15 +1779,20 @@
       const barber = state.barbers.find(b => b.id === selectedBarber);
       const rawTotal = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
       const total = redeemLoyaltyActive ? 0 : rawTotal;
-      const duration = chosenServices.reduce((acc, s) => acc + Number(s.duration), 0);
+      const duration = getSelectedTotalDuration();
 
       document.getElementById("summary-services").textContent = chosenServices.length
         ? chosenServices.map(s => s.name).join(" + ") + (redeemLoyaltyActive ? " (Prêmio Fidelidade)" : "")
         : "Nenhum serviço selecionado";
       document.getElementById("summary-barber").textContent = barber ? barber.name : "—";
-      document.getElementById("summary-datetime").textContent = selectedTime
-        ? `${formatDateBR(selectedDate)} às ${selectedTime}`
-        : `${formatDateBR(selectedDate)} (escolha o horário)`;
+
+      if (selectedTime) {
+        const endTime = minutesToTime(timeToMinutes(selectedTime) + duration);
+        document.getElementById("summary-datetime").textContent = `${formatDateBR(selectedDate)} • ${selectedTime} às ${endTime}`;
+      } else {
+        document.getElementById("summary-datetime").textContent = `${formatDateBR(selectedDate)} (escolha o horário)`;
+      }
+
       document.getElementById("summary-duration").textContent = `${duration} min`;
       document.getElementById("summary-total").textContent = redeemLoyaltyActive
         ? `R$ 0,00 (Grátis)`
@@ -1562,6 +1806,7 @@
       const name = document.getElementById("client-name").value.trim();
       const phone = document.getElementById("client-phone").value.trim();
       const notes = document.getElementById("client-notes").value.trim();
+      const duration = getSelectedTotalDuration();
 
       if (!selectedServices.length) return showToast("Selecione pelo menos um serviço.");
       if (!selectedTime) return showToast("Escolha um horário disponível.");
@@ -1569,9 +1814,11 @@
       if (phone.replace(/\D/g, "").length < 10) return showToast("Informe um WhatsApp válido com DDD.");
 
       await pullFromCloud(false);
-      if (isSlotOccupied(selectedDate, selectedTime, selectedBarber)) {
+      if (!isRangeAvailable(selectedDate, selectedTime, duration, selectedBarber)) {
+        selectedTime = "";
         renderTimesGrid();
-        return showToast("Ops! Esse horário acabou de ser reservado. Escolha outro.");
+        updateSummary();
+        return showToast("Ops! Esse horário ou o bloco seguinte acabou de ser ocupado. Escolha outro.");
       }
 
       let isRedeeming = false;
@@ -1590,6 +1837,7 @@
       const barber = state.barbers.find(b => b.id === selectedBarber);
       const total = isRedeeming ? 0 : chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
       const cancelCode = generateCancelCode();
+      const endTime = minutesToTime(timeToMinutes(selectedTime) + duration);
 
       const booking = {
         id: "bk_" + Date.now(),
@@ -1599,6 +1847,7 @@
         barberId: barber.id,
         barberName: barber.name,
         services: chosenServices.map(s => s.name),
+        duration,
         total,
         date: selectedDate,
         time: selectedTime,
@@ -1618,7 +1867,7 @@
         ? `Resgate Fidelidade: ${booking.clientName}`
         : `Novo Agendamento: ${booking.clientName}`;
       const pushBody =
-        `${formatDateBR(booking.date)} às ${booking.time} • ${booking.barberName}\n` +
+        `${formatDateBR(booking.date)} • ${booking.time} às ${endTime} (${duration} min) • ${booking.barberName}\n` +
         `Serviço: ${booking.services.join(" + ")} (${isRedeeming ? "PRÊMIO FIDELIDADE" : formatCurrency(booking.total)})\n` +
         `WhatsApp: ${booking.clientPhone} • Cód: ${cancelCode}` +
         (booking.notes ? `\nObs: ${booking.notes}` : "");
@@ -1631,9 +1880,9 @@
         `💈 *${isRedeeming ? "RESGATE CARTÃO FIDELIDADE" : "NOVO AGENDAMENTO"} - ${state.settings.name}*\n\n` +
         `👤 *Cliente:* ${booking.clientName}\n` +
         `📱 *WhatsApp:* ${booking.clientPhone}\n` +
-        `✂️ *Serviço:* ${booking.services.join(" + ")}\n` +
+        `✂️ *Serviço:* ${booking.services.join(" + ")} (${duration} min)\n` +
         `🧔 *Barbeiro:* ${booking.barberName}\n` +
-        `📅 *Data:* ${formatDateBR(booking.date)} às *${booking.time}*\n` +
+        `📅 *Data:* ${formatDateBR(booking.date)} • *${booking.time} às ${endTime}*\n` +
         `💰 *Valor:* ${isRedeeming ? "GRÁTIS (Cartão Fidelidade)" : formatCurrency(booking.total)}\n` +
         `🔐 *Código p/ cancelar:* ${cancelCode}` +
         (booking.notes ? `\n📝 *Obs:* ${booking.notes}` : "");
@@ -1644,7 +1893,7 @@
       document.getElementById("modal-success-details").innerHTML = `
         <div class="flex justify-between"><span class="text-zinc-400">Cliente:</span><span class="font-semibold text-white">${booking.clientName}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Barbeiro:</span><span class="font-semibold text-white">${booking.barberName}</span></div>
-        <div class="flex justify-between"><span class="text-zinc-400">Data/Hora:</span><span class="font-semibold text-amber-400">${formatDateBR(booking.date)} às ${booking.time}</span></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Data/Hora:</span><span class="font-semibold text-amber-400">${formatDateBR(booking.date)} • ${booking.time} às ${endTime}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Serviços:</span><span class="text-zinc-200 text-right">${booking.services.join(", ")}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Código Pessoal:</span><span class="font-bold text-amber-400 tracking-widest">${cancelCode}</span></div>
         <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${isRedeeming ? "R$ 0,00 (Fidelidade)" : formatCurrency(booking.total)}</span></div>
@@ -1667,8 +1916,21 @@
     }
 
     // =========================================================================
-    // CARTÃO FIDELIDADE + MEUS AGENDAMENTOS (CLIENTE)
+    // CARTÃO FIDELIDADE + MEUS AGENDAMENTOS (CLIENTE + REGRA DE ANTECEDÊNCIA)
     // =========================================================================
+    function canClientSelfCancel(booking) {
+      if (adminUnlocked) return { allowed: true };
+      const minHours = Number(state.settings.cancelMinHours || 0);
+      if (minHours <= 0) return { allowed: true };
+
+      const minsLeft = getMinutesUntilBooking(booking);
+      if (minsLeft === null) return { allowed: true };
+      if (minsLeft < minHours * 60) {
+        return { allowed: false, minHours };
+      }
+      return { allowed: true };
+    }
+
     function renderLoyaltyCard(phone) {
       const container = document.getElementById("loyalty-card-container");
       if (!state.settings.loyaltyEnabled) {
@@ -1772,9 +2034,19 @@
         return;
       }
 
+      const shopPhone = normalizeBrazilPhone(state.settings.whatsapp);
+
       container.innerHTML = list.map(b => {
         const ownedHere = isBookingOwnedLocally(b.id) || adminUnlocked;
         const myCode = ownedMap[b.id] || b.cancelCode;
+        const dur = getBookingDuration(b);
+        const endTime = minutesToTime(timeToMinutes(b.time) + dur);
+        const cancelCheck = canClientSelfCancel(b);
+
+        const waCancelText = encodeURIComponent(
+          `Olá! Gostaria de solicitar o cancelamento/alteração do meu horário na ${state.settings.name}:\n` +
+          `👤 ${b.clientName}\n📅 ${formatDateBR(b.date)} às ${b.time}\n✂️ ${b.services.join(" + ")}`
+        );
 
         const statusBadge = b.status === "completed"
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400">Concluído</span>`
@@ -1782,29 +2054,46 @@
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-red-500/15 text-red-400">Cancelado</span>`
           : `<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-500/15 text-amber-400">Confirmado</span>`;
 
+        let actionHtml = "";
+        if (b.status === "confirmed") {
+          if (!cancelCheck.allowed) {
+            actionHtml = `
+              <div class="space-y-1.5">
+                <p class="text-[11px] text-amber-400/90 text-center">Cancelamento pelo app bloqueado (antecedência mínima de ${cancelCheck.minHours}h).</p>
+                <a href="https://wa.me/${shopPhone}?text=${waCancelText}" target="_blank" rel="noopener" class="w-full py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                  <span>Falar no WhatsApp para Cancelar</span>
+                </a>
+              </div>
+            `;
+          } else if (ownedHere) {
+            actionHtml = `
+              <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
+                Cancelar Meu Horário
+              </button>
+            `;
+          } else {
+            actionHtml = `
+              <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Cancelar com Código de Segurança</span>
+              </button>
+            `;
+          }
+        }
+
         return `
           <div class="bg-surface border border-zinc-800 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-amber-400 text-sm">${formatDateBR(b.date)} • ${b.time}</span>
+              <span class="font-bold text-amber-400 text-sm">${formatDateBR(b.date)} • ${b.time} às ${endTime}</span>
               ${statusBadge}
             </div>
             <div class="text-sm">
               <p class="font-semibold text-white">${b.services.join(" + ")}</p>
-              <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${b.isLoyaltyRedemption ? '<span class="text-amber-400 font-semibold">Prêmio Fidelidade (Grátis)</span>' : formatCurrency(b.total)}</p>
+              <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${dur} min • ${b.isLoyaltyRedemption ? '<span class="text-amber-400 font-semibold">Prêmio Fidelidade (Grátis)</span>' : formatCurrency(b.total)}</p>
               ${ownedHere && myCode ? `<p class="text-[11px] text-amber-400/90 mt-1">Seu código pessoal: <strong class="tracking-widest">${myCode}</strong></p>` : ''}
             </div>
-            ${b.status === "confirmed" ? (
-              ownedHere ? `
-                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
-                  Cancelar Meu Horário
-                </button>
-              ` : `
-                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                  <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
-                  <span>Cancelar com Código de Segurança</span>
-                </button>
-              `
-            ) : ""}
+            ${actionHtml}
           </div>
         `;
       }).join("");
@@ -1814,6 +2103,11 @@
     function requestClientCancel(id) {
       const booking = state.bookings.find(b => b.id === id);
       if (!booking) return;
+
+      const cancelCheck = canClientSelfCancel(booking);
+      if (!cancelCheck.allowed) {
+        return showToast(`Cancelamento permitido apenas com ${cancelCheck.minHours}h de antecedência. Fale no WhatsApp.`);
+      }
 
       if (isBookingOwnedLocally(id) || adminUnlocked) {
         cancelBookingById(id);
@@ -2011,14 +2305,17 @@
       }
 
       container.innerHTML = dayList.map(b => {
+        const dur = getBookingDuration(b);
+        const endTime = minutesToTime(timeToMinutes(b.time) + dur);
+
         if (b.isBlock) {
           return `
             <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-amber-400 font-bold text-xs">${b.time}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-amber-400 font-bold text-xs">${b.time} – ${endTime}</span>
                 <div>
                   <span class="text-sm font-semibold text-zinc-300">${b.clientName}</span>
-                  <span class="text-xs text-zinc-500 block">Barbeiro: ${b.barberName}</span>
+                  <span class="text-xs text-zinc-500 block">Barbeiro: ${b.barberName} (${dur} min)</span>
                 </div>
               </div>
               <button onclick="deleteBooking('${b.id}')" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-300 hover:text-red-400 text-xs font-semibold transition">
@@ -2040,7 +2337,8 @@
             <div class="flex items-start gap-3">
               <div class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-center shrink-0">
                 <span class="block text-sm font-bold text-amber-400">${b.time}</span>
-                <span class="block text-[10px] text-zinc-400">${b.barberName}</span>
+                <span class="block text-[10px] text-zinc-500">até ${endTime}</span>
+                <span class="block text-[10px] text-zinc-400 mt-0.5">${b.barberName}</span>
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -2054,7 +2352,7 @@
                   ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Concluído (${b.paymentMethod || 'OK'})</span>` : ''}
                   ${isCancelled ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-400 font-semibold">Cancelado</span>` : ''}
                 </div>
-                <p class="text-xs text-zinc-300 mt-1">${b.services.join(" + ")} • <strong class="text-amber-400">${b.isLoyaltyRedemption ? "Grátis (Fidelidade)" : formatCurrency(b.total)}</strong></p>
+                <p class="text-xs text-zinc-300 mt-1">${b.services.join(" + ")} (${dur} min) • <strong class="text-amber-400">${b.isLoyaltyRedemption ? "Grátis (Fidelidade)" : formatCurrency(b.total)}</strong></p>
                 ${b.notes ? `<p class="text-[11px] text-zinc-400 mt-1 italic">Obs: ${b.notes}</p>` : ''}
               </div>
             </div>
@@ -2113,9 +2411,9 @@
 
     function openQuickBookingModal() {
       document.getElementById("quick-date").value = document.getElementById("admin-filter-date").value || getTodayISO();
-      document.getElementById("quick-time").innerHTML = generateTimeSlots().map(t => `<option value="${t}">${t}</option>`).join("");
+      document.getElementById("quick-time").innerHTML = generateWorkSlots().map(t => `<option value="${t}">${t}</option>`).join("");
       document.getElementById("quick-barber").innerHTML = state.barbers.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
-      document.getElementById("quick-service").innerHTML = state.services.map(s => `<option value="${s.id}">${s.name} (${formatCurrency(s.price)})</option>`).join("");
+      document.getElementById("quick-service").innerHTML = state.services.map(s => `<option value="${s.id}">${s.name} (${s.duration} min • ${formatCurrency(s.price)})</option>`).join("");
       openModal("modal-quick");
     }
 
@@ -2129,6 +2427,7 @@
 
       const barber = state.barbers.find(b => b.id === barberId);
       const service = state.services.find(s => s.id === serviceId);
+      const duration = Math.max(30, Number(service.duration || 30));
       const cancelCode = generateCancelCode();
 
       state.bookings.push({
@@ -2139,6 +2438,7 @@
         barberId: barber.id,
         barberName: barber.name,
         services: [service.name],
+        duration,
         total: Number(service.price),
         date,
         time,
@@ -2158,7 +2458,7 @@
 
     function openBlockSlotModal() {
       document.getElementById("block-date").value = document.getElementById("admin-filter-date").value || getTodayISO();
-      document.getElementById("block-time").innerHTML = generateTimeSlots().map(t => `<option value="${t}">${t}</option>`).join("");
+      document.getElementById("block-time").innerHTML = generateWorkSlots().map(t => `<option value="${t}">${t}</option>`).join("");
       document.getElementById("block-barber").innerHTML = state.barbers.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
       openModal("modal-block");
     }
@@ -2167,6 +2467,7 @@
       const barberId = document.getElementById("block-barber").value;
       const date = document.getElementById("block-date").value;
       const time = document.getElementById("block-time").value;
+      const duration = Number(document.getElementById("block-duration").value || 30);
       const reason = document.getElementById("block-reason").value.trim() || "Horário Bloqueado";
       const barber = state.barbers.find(b => b.id === barberId);
 
@@ -2177,6 +2478,7 @@
         barberId: barber.id,
         barberName: barber.name,
         services: [],
+        duration,
         total: 0,
         date,
         time,
@@ -2190,8 +2492,49 @@
     }
 
     // =========================================================================
-    // CONFIGURAÇÕES DO SISTEMA
+    // CONFIGURAÇÕES DO SISTEMA (INCLUINDO EXPEDIENTE, ALMOÇO E FOLGAS)
     // =========================================================================
+    function renderOpenDaysToggles() {
+      const container = document.getElementById("cfg-open-days");
+      container.innerHTML = DAYS_SHORT.map((label, dayIdx) => {
+        const isOpen = draftOpenDays.includes(dayIdx);
+        return `
+          <button type="button" onclick="toggleDraftOpenDay(${dayIdx})" class="py-2 rounded-xl border text-xs font-bold transition ${
+            isOpen
+              ? "bg-amber-500 border-amber-400 text-zinc-950"
+              : "bg-zinc-950 border-zinc-800 text-zinc-500"
+          }">
+            ${label}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleDraftOpenDay(dayIdx) {
+      if (draftOpenDays.includes(dayIdx)) {
+        if (draftOpenDays.length <= 1) return showToast("Mantenha pelo menos 1 dia de funcionamento.");
+        draftOpenDays = draftOpenDays.filter(d => d !== dayIdx);
+      } else {
+        draftOpenDays.push(dayIdx);
+        draftOpenDays.sort((a, b) => a - b);
+      }
+      renderOpenDaysToggles();
+    }
+
+    function populateScheduleSelects() {
+      const allSlots = generateAllDaySlots();
+      const optionsHtml = allSlots.map(t => `<option value="${t}">${t}</option>`).join("");
+      ["cfg-work-start", "cfg-work-end", "cfg-lunch-start", "cfg-lunch-end"].forEach(id => {
+        document.getElementById(id).innerHTML = optionsHtml;
+      });
+      document.getElementById("cfg-work-start").value = state.settings.workStart || "09:00";
+      document.getElementById("cfg-work-end").value = state.settings.workEnd || "20:00";
+      document.getElementById("cfg-lunch-enabled").checked = Boolean(state.settings.lunchEnabled);
+      document.getElementById("cfg-lunch-start").value = state.settings.lunchStart || "12:00";
+      document.getElementById("cfg-lunch-end").value = state.settings.lunchEnd || "13:30";
+      document.getElementById("cfg-cancel-min-hours").value = String(state.settings.cancelMinHours !== undefined ? state.settings.cancelMinHours : 2);
+    }
+
     function openSettingsModal() {
       document.getElementById("cfg-name").value = state.settings.name;
       document.getElementById("cfg-whatsapp").value = state.settings.whatsapp;
@@ -2206,18 +2549,22 @@
       document.getElementById("cfg-loyalty-reward").value = state.settings.loyaltyReward || "1 Corte Grátis";
       document.getElementById("cfg-reactivation-days").value = String(state.settings.reactivationDays || 20);
       document.getElementById("cfg-reactivation-template").value = state.settings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
+
+      draftOpenDays = Array.isArray(state.settings.openDays) ? [...state.settings.openDays] : [1, 2, 3, 4, 5, 6];
+      renderOpenDaysToggles();
+      populateScheduleSelects();
       renderSettingsLists();
       switchSettingsTab("geral");
       openModal("modal-settings");
     }
 
     function switchSettingsTab(tab) {
-      ["geral", "fidelidade", "reativacao", "lembrete", "servicos", "equipe", "nuvem"].forEach(t => {
+      ["geral", "agenda", "fidelidade", "reativacao", "lembrete", "servicos", "equipe", "nuvem"].forEach(t => {
         document.getElementById(`sview-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`stab-${t}`);
         btn.className = t === tab
-          ? "stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold"
-          : "stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300";
+          ? "stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold shrink-0"
+          : "stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0";
       });
     }
 
@@ -2230,6 +2577,39 @@
       await pushToCloud();
       refreshUI();
       showToast("Configurações salvas e sincronizadas!");
+    }
+
+    async function saveScheduleSettings() {
+      const workStart = document.getElementById("cfg-work-start").value;
+      const workEnd = document.getElementById("cfg-work-end").value;
+      const lunchEnabled = document.getElementById("cfg-lunch-enabled").checked;
+      const lunchStart = document.getElementById("cfg-lunch-start").value;
+      const lunchEnd = document.getElementById("cfg-lunch-end").value;
+      const cancelMinHours = Number(document.getElementById("cfg-cancel-min-hours").value || 0);
+
+      if (timeToMinutes(workEnd) <= timeToMinutes(workStart)) {
+        return showToast("O fechamento precisa ser depois da abertura.");
+      }
+      if (lunchEnabled && timeToMinutes(lunchEnd) <= timeToMinutes(lunchStart)) {
+        return showToast("O retorno do almoço precisa ser depois do início.");
+      }
+
+      state.settings.openDays = [...draftOpenDays];
+      state.settings.workStart = workStart;
+      state.settings.workEnd = workEnd;
+      state.settings.lunchEnabled = lunchEnabled;
+      state.settings.lunchStart = lunchStart;
+      state.settings.lunchEnd = lunchEnd;
+      state.settings.cancelMinHours = cancelMinHours;
+
+      if (!isShopOpenOnDate(selectedDate)) {
+        selectedDate = getNextAvailableDateISO();
+      }
+      selectedTime = "";
+
+      await pushToCloud();
+      refreshUI();
+      showToast("Expediente, almoço e regras de cancelamento salvos!");
     }
 
     async function saveLoyaltySettings() {
@@ -2282,12 +2662,48 @@
         </div>
       `).join("");
 
-      document.getElementById("cfg-barbers-list").innerHTML = state.barbers.map(b => `
-        <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs">
-          <span><strong>${b.name}</strong> • ${b.role}</span>
-          <button onclick="removeBarber('${b.id}')" class="text-red-400 hover:text-red-300 font-bold">Remover</button>
-        </div>
-      `).join("");
+      document.getElementById("cfg-barbers-list").innerHTML = state.barbers.map(b => {
+        const offDays = Array.isArray(b.offDays) ? b.offDays : [];
+        const daysBtns = DAYS_SHORT.map((lbl, idx) => {
+          const isOff = offDays.includes(idx);
+          return `
+            <button type="button" onclick="toggleBarberOffDay('${b.id}', ${idx})" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
+              isOff
+                ? "bg-rose-500/20 border-rose-500/50 text-rose-300"
+                : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
+            }" title="${isOff ? 'Dia de folga' : 'Trabalhando'}">
+              ${lbl}${isOff ? " (Folga)" : ""}
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <span><strong>${b.name}</strong> • <span class="text-zinc-400">${b.role}</span></span>
+              <button onclick="removeBarber('${b.id}')" class="text-red-400 hover:text-red-300 font-bold">Remover</button>
+            </div>
+            <div class="flex flex-wrap gap-1 pt-1">
+              ${daysBtns}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function toggleBarberOffDay(barberId, dayIdx) {
+      const idx = state.barbers.findIndex(b => b.id === barberId);
+      if (idx === -1) return;
+      const current = Array.isArray(state.barbers[idx].offDays) ? state.barbers[idx].offDays : [];
+      if (current.includes(dayIdx)) {
+        state.barbers[idx].offDays = current.filter(d => d !== dayIdx);
+      } else {
+        state.barbers[idx].offDays = [...current, dayIdx].sort((a, b) => a - b);
+      }
+      await pushToCloud();
+      renderSettingsLists();
+      refreshUI();
+      showToast("Dias de folga atualizados!");
     }
 
     async function addService() {
@@ -2321,7 +2737,7 @@
       const role = document.getElementById("new-brb-role").value.trim() || "Barbeiro Profissional";
       if (!name) return showToast("Informe o nome do barbeiro.");
 
-      state.barbers.push({ id: "b_" + Date.now(), name, role });
+      state.barbers.push({ id: "b_" + Date.now(), name, role, offDays: [] });
       document.getElementById("new-brb-name").value = "";
       document.getElementById("new-brb-role").value = "";
       await pushToCloud();
