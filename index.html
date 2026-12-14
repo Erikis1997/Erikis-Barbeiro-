@@ -113,8 +113,8 @@
           <span>Agendar</span>
         </button>
         <button onclick="switchTab('meus')" id="tab-btn-meus" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
-          <i data-lucide="clock" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          <span class="hidden sm:inline">Meus Horários</span>
+          <i data-lucide="award" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400"></i>
+          <span class="hidden sm:inline">Reservas & Fidelidade</span>
           <span class="sm:hidden">Reservas</span>
         </button>
         <button onclick="openAdminGate()" id="tab-btn-admin" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
@@ -145,12 +145,32 @@
             </p>
           </div>
           <div class="flex items-center gap-2 self-start sm:self-center">
+            <button onclick="switchTab('meus')" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-400 flex items-center gap-1.5 transition">
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span>Cartão Fidelidade</span>
+            </button>
             <button onclick="openIosGuide()" class="px-3 py-2 rounded-xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
-              <span>Baixar App</span>
+              <span>App</span>
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- Banner de Resgate Fidelidade Ativo (se o cliente ativou o prêmio) -->
+      <div id="redeem-active-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/15 border border-amber-400/50 p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center shrink-0">
+            <i data-lucide="gift" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-amber-300">Prêmio Fidelidade Ativado!</p>
+            <p id="redeem-active-desc" class="text-xs text-zinc-300">Seu benefício será aplicado neste agendamento (R$ 0,00).</p>
+          </div>
+        </div>
+        <button onclick="cancelRedeemMode()" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 border border-zinc-700 shrink-0">
+          Remover
+        </button>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -212,8 +232,9 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-zinc-400 mb-1.5">WhatsApp *</label>
-                <input id="client-phone" type="tel" placeholder="(00) 00000-0000" maxlength="15" oninput="maskPhone(this)" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
+                <input id="client-phone" type="tel" placeholder="(00) 00000-0000" maxlength="15" oninput="maskPhone(this); checkClientLoyaltyInline()" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
               </div>
+              <div id="inline-loyalty-hint" class="hidden sm:col-span-2 rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 text-xs text-amber-300 flex items-center justify-between gap-2"></div>
               <div class="sm:col-span-2">
                 <label class="block text-xs font-medium text-zinc-400 mb-1.5">Observação (opcional)</label>
                 <input id="client-notes" type="text" placeholder="Ex: Degradê navalhado, aparar bigode..." class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
@@ -258,22 +279,22 @@
               <i data-lucide="check-circle-2" class="w-5 h-5"></i>
               <span>Confirmar Agendamento</span>
             </button>
-            <p class="text-[11px] text-center text-zinc-500">Você será direcionado ao WhatsApp para confirmar.</p>
+            <p class="text-[11px] text-center text-zinc-500">Cada atendimento concluído vale 1 ponto no Cartão Fidelidade.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ABA 2: MEUS AGENDAMENTOS ==================== -->
+    <!-- ==================== ABA 2: MEUS AGENDAMENTOS & CARTÃO FIDELIDADE ==================== -->
     <section id="view-meus" class="hidden animate-fade space-y-5">
       <div class="bg-surface border border-zinc-800 rounded-2xl p-5">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <h2 class="font-display text-xl font-bold text-amber-400">MEUS AGENDAMENTOS</h2>
+          <h2 class="font-display text-xl font-bold text-amber-400">RESERVAS & CARTÃO FIDELIDADE</h2>
           <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <i data-lucide="lock" class="w-3 h-3"></i> Protegido por Código
           </span>
         </div>
-        <p class="text-xs text-zinc-400 mb-4">Informe seu WhatsApp completo com DDD. Para cancelar a partir de outro aparelho, será solicitado o código pessoal de 4 dígitos gerado na reserva.</p>
+        <p class="text-xs text-zinc-400 mb-4">Consulte seu Cartão Fidelidade e seus horários agendados informando seu WhatsApp completo com DDD.</p>
 
         <div class="flex flex-col sm:flex-row gap-2.5 max-w-md">
           <input id="search-client-phone" type="tel" placeholder="Digite seu WhatsApp (00) 00000-0000" maxlength="15" oninput="maskPhone(this); renderClientBookings()" class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
@@ -283,6 +304,10 @@
         </div>
       </div>
 
+      <!-- Cartão Fidelidade Digital -->
+      <div id="loyalty-card-container"></div>
+
+      <!-- Lista de Agendamentos do Cliente -->
       <div id="client-bookings-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
@@ -297,7 +322,7 @@
               Conectado em Tempo Real
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, caixa diário, bloqueios e notificações.</p>
+          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes no WhatsApp, fidelidade e caixa diário.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openQuickBookingModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -429,12 +454,12 @@
         <h3 class="font-display text-lg font-bold text-emerald-400">FINALIZAR ATENDIMENTO</h3>
         <button onclick="closeModal('modal-payment')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-zinc-400">Selecione a forma de pagamento recebida para registrar no caixa:</p>
+      <p class="text-xs text-zinc-400">Selecione a forma de pagamento recebida para registrar no caixa e somar 1 ponto no Cartão Fidelidade:</p>
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="completeWithPayment('PIX')" class="py-3 rounded-xl bg-zinc-800 hover:bg-emerald-600 hover:text-white font-semibold text-sm border border-zinc-700 transition">PIX</button>
         <button onclick="completeWithPayment('Dinheiro')" class="py-3 rounded-xl bg-zinc-800 hover:bg-emerald-600 hover:text-white font-semibold text-sm border border-zinc-700 transition">Dinheiro</button>
         <button onclick="completeWithPayment('Cartão')" class="py-3 rounded-xl bg-zinc-800 hover:bg-emerald-600 hover:text-white font-semibold text-sm border border-zinc-700 transition">Cartão</button>
-        <button onclick="completeWithPayment('Pendente')" class="py-3 rounded-xl bg-zinc-800 hover:bg-amber-600 hover:text-white font-semibold text-sm border border-zinc-700 transition">Fiado / Pendente</button>
+        <button onclick="completeWithPayment('Fidelidade')" class="py-3 rounded-xl bg-zinc-800 hover:bg-amber-600 hover:text-white font-semibold text-sm border border-zinc-700 transition">Prêmio Fidelidade</button>
       </div>
     </div>
   </div>
@@ -452,7 +477,7 @@
           <input id="quick-name" type="text" placeholder="Ex: Carlos (Balcão)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <div>
-          <label class="text-xs text-zinc-400 block mb-1">WhatsApp (opcional)</label>
+          <label class="text-xs text-zinc-400 block mb-1">WhatsApp (opcional — acumula fidelidade)</label>
           <input id="quick-phone" type="tel" placeholder="(00) 00000-0000" oninput="maskPhone(this)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -526,6 +551,8 @@
       <!-- Abas Internas -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
         <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950">Barbearia & PIN</button>
+        <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Cartão Fidelidade</button>
+        <button onclick="switchSettingsTab('lembrete')" id="stab-lembrete" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Mensagem de Aviso</button>
         <button onclick="switchSettingsTab('servicos')" id="stab-servicos" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Serviços</button>
         <button onclick="switchSettingsTab('equipe')" id="stab-equipe" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Equipe</button>
         <button onclick="switchSettingsTab('nuvem')" id="stab-nuvem" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Notificações & Nuvem</button>
@@ -550,6 +577,57 @@
           <input id="cfg-pin" type="text" maxlength="8" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
         <button onclick="saveGeneralSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-sm">Salvar Alterações</button>
+      </div>
+
+      <!-- Sub-aba Cartão Fidelidade -->
+      <div id="sview-fidelidade" class="hidden space-y-3 text-sm">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Configure as regras do <strong>Cartão Fidelidade Digital</strong>. Cada atendimento marcado como <strong>Concluído</strong> soma 1 carimbo no WhatsApp do cliente.
+        </p>
+        <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+          <span class="text-xs font-semibold text-white">Ativar Cartão Fidelidade</span>
+          <input id="cfg-loyalty-enabled" type="checkbox" class="w-4 h-4 accent-amber-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Meta de Cortes / Visitas para o Prêmio</label>
+            <input id="cfg-loyalty-target" type="number" min="2" max="30" value="10" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Descrição do Prêmio</label>
+            <input id="cfg-loyalty-reward" type="text" placeholder="Ex: 1 Corte Grátis" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+          </div>
+        </div>
+        <button onclick="saveLoyaltySettings()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+          Salvar Regras de Fidelidade
+        </button>
+      </div>
+
+      <!-- Sub-aba Mensagem de Aviso / Lembrete -->
+      <div id="sview-lembrete" class="hidden space-y-3 text-sm">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Personalize a mensagem enviada no WhatsApp quando você tocar em <strong>Avisar Cliente</strong> no Painel. Use <code class="text-amber-400">{cliente}</code>, <code class="text-amber-400">{data}</code>, <code class="text-amber-400">{hora}</code>, <code class="text-amber-400">{servico}</code> e <code class="text-amber-400">{barbeiro}</code>.
+        </p>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Texto da Mensagem de Lembrete</label>
+          <textarea id="cfg-reminder-template" rows="5" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl p-3 text-xs text-white outline-none leading-relaxed"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Alerta no seu celular (minutos antes)</label>
+            <select id="cfg-reminder-minutes" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+              <option value="15">15 minutos antes</option>
+              <option value="30">30 minutos antes</option>
+              <option value="60">1 hora antes</option>
+              <option value="120">2 horas antes</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button onclick="saveReminderSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition">
+              Salvar Lembrete
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Sub-aba Serviços -->
@@ -583,7 +661,7 @@
             </span>
           </div>
           <p class="text-xs text-zinc-400 leading-relaxed">
-            Canal conectado ao aplicativo <strong>ntfy</strong>. Sempre que um cliente agendar ou cancelar, seu celular apitará na hora.
+            Canal conectado ao aplicativo <strong>ntfy</strong>. Sempre que um cliente agendar, cancelar ou faltar pouco para um horário, seu celular apitará na hora.
           </p>
           <input id="cfg-ntfy-topic" type="text" placeholder="Ex: erikis-barbeiro-97" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none" />
           <div class="flex gap-2">
@@ -649,10 +727,18 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP E NTFY.SH INTEGRADOS
+    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH E CARTÃO FIDELIDADE
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
+    const DEFAULT_REMINDER_TEMPLATE =
+      "💈 *LEMBRETE DE AGENDAMENTO - {barbearia}*\n\n" +
+      "Olá, *{cliente}*! Passando para lembrar do seu horário marcado:\n\n" +
+      "📅 *Data:* {data} às *{hora}*\n" +
+      "✂️ *Serviço:* {servico}\n" +
+      "🧔 *Profissional:* {barbeiro}\n\n" +
+      "Te aguardamos! Qualquer imprevisto, avise por aqui.";
+
     const STORAGE_KEY = "erikis_barbeiro_v3";
     const OWNED_BOOKINGS_KEY = "erikis_owned_bookings_v1";
 
@@ -663,7 +749,12 @@
         address: "Centro — Atendimento de Seg a Sáb, 09h às 20h",
         pin: "1234",
         firebaseUrl: DEFAULT_FIREBASE_URL,
-        ntfyTopic: DEFAULT_NTFY_TOPIC
+        ntfyTopic: DEFAULT_NTFY_TOPIC,
+        reminderTemplate: DEFAULT_REMINDER_TEMPLATE,
+        reminderMinutes: 30,
+        loyaltyEnabled: true,
+        loyaltyTarget: 10,
+        loyaltyReward: "1 Corte Grátis"
       },
       services: [
         { id: "s1", name: "Corte Degradê / Social", price: 35, duration: 30 },
@@ -686,6 +777,7 @@
     let selectedBarber = "b1";
     let selectedDate = getTodayISO();
     let selectedTime = "";
+    let redeemLoyaltyActive = false;
     let adminUnlocked = false;
     let completingBookingId = null;
     let pendingCancelId = null;
@@ -718,6 +810,98 @@
     }
 
     // =========================================================================
+    // CÁLCULO DO CARTÃO FIDELIDADE POR TELEFONE DO CLIENTE
+    // =========================================================================
+    function getClientLoyaltyStats(rawPhone) {
+      const clean = String(rawPhone || "").replace(/\D/g, "");
+      const target = Math.max(2, Number(state.settings.loyaltyTarget || 10));
+      if (clean.length < 10) {
+        return { totalCompleted: 0, redeemedCount: 0, currentStamps: 0, target, hasReward: false, clientName: "" };
+      }
+
+      const clientHistory = state.bookings.filter(
+        b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === clean
+      );
+
+      // Cada atendimento concluído (exceto o que já foi resgate grátis) conta 1 carimbo
+      const completedPaid = clientHistory.filter(
+        b => b.status === "completed" && !b.isLoyaltyRedemption
+      ).length;
+
+      // Quantos resgates já foram usados (confirmados ou concluídos)
+      const redeemedCount = clientHistory.filter(
+        b => b.isLoyaltyRedemption && b.status !== "cancelled"
+      ).length;
+
+      const availablePoints = Math.max(0, completedPaid - redeemedCount * target);
+      const hasReward = availablePoints >= target;
+      const currentStamps = hasReward ? target : (availablePoints % target);
+      const latestWithName = [...clientHistory].reverse().find(b => b.clientName);
+
+      return {
+        totalCompleted: completedPaid,
+        redeemedCount,
+        availablePoints,
+        currentStamps,
+        target,
+        hasReward,
+        clientName: latestWithName ? latestWithName.clientName : ""
+      };
+    }
+
+    function activateRedeemMode(phone) {
+      if (phone) {
+        document.getElementById("client-phone").value = phone;
+        const stats = getClientLoyaltyStats(phone);
+        if (stats.clientName && !document.getElementById("client-name").value.trim()) {
+          document.getElementById("client-name").value = stats.clientName;
+        }
+      }
+      redeemLoyaltyActive = true;
+      document.getElementById("redeem-active-desc").textContent =
+        `Benefício "${state.settings.loyaltyReward || "1 Corte Grátis"}" aplicado neste agendamento (R$ 0,00).`;
+      document.getElementById("redeem-active-banner").classList.remove("hidden");
+      switchTab("agendar");
+      updateSummary();
+      showToast("Prêmio Fidelidade ativado! Escolha o horário.");
+    }
+
+    function cancelRedeemMode() {
+      redeemLoyaltyActive = false;
+      document.getElementById("redeem-active-banner").classList.add("hidden");
+      updateSummary();
+    }
+
+    function checkClientLoyaltyInline() {
+      const hint = document.getElementById("inline-loyalty-hint");
+      if (!state.settings.loyaltyEnabled) {
+        hint.classList.add("hidden");
+        return;
+      }
+      const phone = document.getElementById("client-phone").value;
+      const clean = phone.replace(/\D/g, "");
+      if (clean.length < 10) {
+        hint.classList.add("hidden");
+        return;
+      }
+      const stats = getClientLoyaltyStats(phone);
+      if (stats.clientName && !document.getElementById("client-name").value.trim()) {
+        document.getElementById("client-name").value = stats.clientName;
+      }
+
+      if (stats.hasReward && !redeemLoyaltyActive) {
+        hint.innerHTML = `
+          <span>🎉 Parabéns! Você completou <strong>${stats.target}/${stats.target}</strong> carimbos e ganhou <strong>${state.settings.loyaltyReward}</strong>!</span>
+          <button type="button" onclick="activateRedeemMode('${phone}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-bold shrink-0">Resgatar Agora</button>
+        `;
+        hint.classList.remove("hidden");
+      } else {
+        hint.innerHTML = `<span>⭐ Cartão Fidelidade: <strong>${stats.currentStamps} de ${stats.target}</strong> cortes concluídos.</span>`;
+        hint.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
     // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
     // =========================================================================
     function normalizeBrazilPhone(raw) {
@@ -738,7 +922,12 @@
             ...DEFAULT_STATE.settings,
             ...(parsed.settings || {}),
             firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL,
-            ntfyTopic: (parsed.settings && parsed.settings.ntfyTopic) || DEFAULT_NTFY_TOPIC
+            ntfyTopic: (parsed.settings && parsed.settings.ntfyTopic) || DEFAULT_NTFY_TOPIC,
+            reminderTemplate: (parsed.settings && parsed.settings.reminderTemplate) || DEFAULT_REMINDER_TEMPLATE,
+            reminderMinutes: Number((parsed.settings && parsed.settings.reminderMinutes) || 30),
+            loyaltyEnabled: parsed.settings && typeof parsed.settings.loyaltyEnabled === "boolean" ? parsed.settings.loyaltyEnabled : true,
+            loyaltyTarget: Number((parsed.settings && parsed.settings.loyaltyTarget) || 10),
+            loyaltyReward: (parsed.settings && parsed.settings.loyaltyReward) || "1 Corte Grátis"
           };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           return {
@@ -795,6 +984,12 @@
           const mergedSettings = { ...state.settings, ...(cloudData.settings || {}) };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           mergedSettings.ntfyTopic = mergedSettings.ntfyTopic || DEFAULT_NTFY_TOPIC;
+          mergedSettings.reminderTemplate = mergedSettings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE;
+          mergedSettings.reminderMinutes = Number(mergedSettings.reminderMinutes || 30);
+          mergedSettings.loyaltyEnabled = typeof mergedSettings.loyaltyEnabled === "boolean" ? mergedSettings.loyaltyEnabled : true;
+          mergedSettings.loyaltyTarget = Number(mergedSettings.loyaltyTarget || 10);
+          mergedSettings.loyaltyReward = mergedSettings.loyaltyReward || "1 Corte Grátis";
+
           const merged = {
             settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
@@ -835,10 +1030,13 @@
       }
     }
 
-    setInterval(() => pullFromCloud(false), 4000);
+    setInterval(() => {
+      pullFromCloud(false);
+      checkUpcomingReminders();
+    }, 4000);
 
     // =========================================================================
-    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH (SEM BLOQUEIO CORS)
+    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH + LEMBRETES
     // =========================================================================
     function sendNtfyPush(title, body) {
       const topic = (state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC).trim().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -849,6 +1047,69 @@
         mode: "no-cors",
         body: `${title}\n${body}`
       }).catch(() => {});
+    }
+
+    function getMinutesUntilBooking(booking) {
+      if (!booking || !booking.date || !booking.time) return null;
+      const [y, m, d] = booking.date.split("-").map(Number);
+      const [hh, mm] = booking.time.split(":").map(Number);
+      const target = new Date(y, m - 1, d, hh, mm, 0);
+      return Math.round((target.getTime() - Date.now()) / 60000);
+    }
+
+    function checkUpcomingReminders() {
+      const leadMinutes = Number(state.settings.reminderMinutes || 30);
+      const notifiedMap = JSON.parse(localStorage.getItem("erikis_auto_notified_v1") || "{}");
+      let changed = false;
+
+      state.bookings.forEach(b => {
+        if (b.isBlock || b.status !== "confirmed" || notifiedMap[b.id]) return;
+        const diff = getMinutesUntilBooking(b);
+        if (diff !== null && diff > 0 && diff <= leadMinutes) {
+          notifiedMap[b.id] = true;
+          changed = true;
+          sendNtfyPush(
+            `Em ${diff} min: ${b.clientName}`,
+            `Horário às ${b.time} com ${b.barberName} (${b.services.join(" + ")}). Abra o Painel para enviar o lembrete no WhatsApp!`
+          );
+        }
+      });
+
+      if (changed) {
+        localStorage.setItem("erikis_auto_notified_v1", JSON.stringify(notifiedMap));
+      }
+    }
+
+    function buildReminderMessage(booking) {
+      const template = state.settings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE;
+      return template
+        .replace(/\{barbearia\}/gi, state.settings.name || "ERIKIS BARBEIRO")
+        .replace(/\{cliente\}/gi, booking.clientName || "Cliente")
+        .replace(/\{data\}/gi, formatDateBR(booking.date))
+        .replace(/\{hora\}/gi, booking.time)
+        .replace(/\{servico\}/gi, (booking.services || []).join(" + "))
+        .replace(/\{barbeiro\}/gi, booking.barberName || "");
+    }
+
+    async function sendClientWhatsAppReminder(id) {
+      const idx = state.bookings.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const booking = state.bookings[idx];
+      const clientPhone = normalizeBrazilPhone(booking.clientPhone);
+
+      if (!clientPhone || clientPhone.length < 12) {
+        return showToast("Este agendamento não possui WhatsApp do cliente cadastrado.");
+      }
+
+      const msg = buildReminderMessage(booking);
+      const waUrl = `https://wa.me/${clientPhone}?text=${encodeURIComponent(msg)}`;
+
+      state.bookings[idx].reminderSent = true;
+      state.bookings[idx].reminderSentAt = new Date().toISOString();
+      await pushToCloud();
+      renderAdminPanel();
+
+      window.open(waUrl, "_blank");
     }
 
     // =========================================================================
@@ -1057,19 +1318,24 @@
     function updateSummary() {
       const chosenServices = state.services.filter(s => selectedServices.includes(s.id));
       const barber = state.barbers.find(b => b.id === selectedBarber);
-      const total = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const rawTotal = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const total = redeemLoyaltyActive ? 0 : rawTotal;
       const duration = chosenServices.reduce((acc, s) => acc + Number(s.duration), 0);
 
       document.getElementById("summary-services").textContent = chosenServices.length
-        ? chosenServices.map(s => s.name).join(" + ")
+        ? chosenServices.map(s => s.name).join(" + ") + (redeemLoyaltyActive ? " (Prêmio Fidelidade)" : "")
         : "Nenhum serviço selecionado";
       document.getElementById("summary-barber").textContent = barber ? barber.name : "—";
       document.getElementById("summary-datetime").textContent = selectedTime
         ? `${formatDateBR(selectedDate)} às ${selectedTime}`
         : `${formatDateBR(selectedDate)} (escolha o horário)`;
       document.getElementById("summary-duration").textContent = `${duration} min`;
-      document.getElementById("summary-total").textContent = formatCurrency(total);
-      document.getElementById("mobile-bar-total").textContent = formatCurrency(total);
+      document.getElementById("summary-total").textContent = redeemLoyaltyActive
+        ? `R$ 0,00 (Grátis)`
+        : formatCurrency(total);
+      document.getElementById("mobile-bar-total").textContent = redeemLoyaltyActive
+        ? `R$ 0,00 (Fidelidade)`
+        : formatCurrency(total);
     }
 
     async function confirmBooking() {
@@ -1088,16 +1354,29 @@
         return showToast("Ops! Esse horário acabou de ser reservado. Escolha outro.");
       }
 
+      // Valida se o cliente realmente tem pontos suficientes para resgatar o prêmio
+      let isRedeeming = false;
+      if (redeemLoyaltyActive) {
+        const stats = getClientLoyaltyStats(phone);
+        if (stats.hasReward && state.settings.loyaltyEnabled) {
+          isRedeeming = true;
+        } else {
+          redeemLoyaltyActive = false;
+          document.getElementById("redeem-active-banner").classList.add("hidden");
+          return showToast("Este WhatsApp ainda não completou os carimbos para resgate.");
+        }
+      }
+
       const chosenServices = state.services.filter(s => selectedServices.includes(s.id));
       const barber = state.barbers.find(b => b.id === selectedBarber);
-      const total = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const total = isRedeeming ? 0 : chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
       const cancelCode = generateCancelCode();
 
       const booking = {
         id: "bk_" + Date.now(),
         clientName: name,
         clientPhone: phone,
-        notes,
+        notes: isRedeeming ? (`[PRÊMIO FIDELIDADE] ${notes}`).trim() : notes,
         barberId: barber.id,
         barberName: barber.name,
         services: chosenServices.map(s => s.name),
@@ -1105,8 +1384,10 @@
         date: selectedDate,
         time: selectedTime,
         cancelCode,
+        isLoyaltyRedemption: isRedeeming,
+        reminderSent: false,
         status: "confirmed",
-        paymentMethod: "",
+        paymentMethod: isRedeeming ? "Fidelidade" : "",
         createdAt: new Date().toISOString()
       };
 
@@ -1115,10 +1396,12 @@
       await pushToCloud();
 
       // 1. Dispara alerta push instantâneo no seu celular via ntfy.sh
-      const pushTitle = `Novo Agendamento: ${booking.clientName}`;
+      const pushTitle = isRedeeming
+        ? `Resgate Fidelidade: ${booking.clientName}`
+        : `Novo Agendamento: ${booking.clientName}`;
       const pushBody =
         `${formatDateBR(booking.date)} às ${booking.time} • ${booking.barberName}\n` +
-        `Serviço: ${booking.services.join(" + ")} (${formatCurrency(booking.total)})\n` +
+        `Serviço: ${booking.services.join(" + ")} (${isRedeeming ? "PRÊMIO FIDELIDADE" : formatCurrency(booking.total)})\n` +
         `WhatsApp: ${booking.clientPhone} • Cód: ${cancelCode}` +
         (booking.notes ? `\nObs: ${booking.notes}` : "");
       sendNtfyPush(pushTitle, pushBody);
@@ -1128,13 +1411,13 @@
 
       // 2. Prepara e abre automaticamente a mensagem no WhatsApp
       const rawText =
-        `💈 *NOVO AGENDAMENTO - ${state.settings.name}*\n\n` +
+        `💈 *${isRedeeming ? "RESGATE CARTÃO FIDELIDADE" : "NOVO AGENDAMENTO"} - ${state.settings.name}*\n\n` +
         `👤 *Cliente:* ${booking.clientName}\n` +
         `📱 *WhatsApp:* ${booking.clientPhone}\n` +
         `✂️ *Serviço:* ${booking.services.join(" + ")}\n` +
         `🧔 *Barbeiro:* ${booking.barberName}\n` +
         `📅 *Data:* ${formatDateBR(booking.date)} às *${booking.time}*\n` +
-        `💰 *Valor:* ${formatCurrency(booking.total)}\n` +
+        `💰 *Valor:* ${isRedeeming ? "GRÁTIS (Cartão Fidelidade)" : formatCurrency(booking.total)}\n` +
         `🔐 *Código p/ cancelar:* ${cancelCode}` +
         (booking.notes ? `\n📝 *Obs:* ${booking.notes}` : "");
 
@@ -1147,10 +1430,12 @@
         <div class="flex justify-between"><span class="text-zinc-400">Data/Hora:</span><span class="font-semibold text-amber-400">${formatDateBR(booking.date)} às ${booking.time}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Serviços:</span><span class="text-zinc-200 text-right">${booking.services.join(", ")}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Código Pessoal:</span><span class="font-bold text-amber-400 tracking-widest">${cancelCode}</span></div>
-        <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${formatCurrency(booking.total)}</span></div>
+        <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${isRedeeming ? "R$ 0,00 (Fidelidade)" : formatCurrency(booking.total)}</span></div>
       `;
       document.getElementById("btn-whatsapp-confirm").href = waUrl;
 
+      redeemLoyaltyActive = false;
+      document.getElementById("redeem-active-banner").classList.add("hidden");
       selectedTime = "";
       refreshUI();
 
@@ -1165,29 +1450,113 @@
     }
 
     // =========================================================================
-    // MEUS AGENDAMENTOS (CLIENTE) — PROTEÇÃO ANTI-CANCELAMENTO POR TERCEIROS
+    // CARTÃO FIDELIDADE + MEUS AGENDAMENTOS (CLIENTE)
     // =========================================================================
-    function renderClientBookings() {
-      const container = document.getElementById("client-bookings-list");
-      const rawQuery = document.getElementById("search-client-phone").value.replace(/\D/g, "");
-
-      if (rawQuery.length < 10) {
-        container.innerHTML = `<div class="col-span-full text-center py-10 text-zinc-500 text-sm">Digite seu WhatsApp completo com DDD (10 ou 11 dígitos) para consultar seus horários.</div>`;
+    function renderLoyaltyCard(phone) {
+      const container = document.getElementById("loyalty-card-container");
+      if (!state.settings.loyaltyEnabled) {
+        container.innerHTML = "";
         return;
       }
 
-      const list = state.bookings
-        .filter(b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === rawQuery)
-        .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+      const clean = String(phone || "").replace(/\D/g, "");
+      if (clean.length < 10) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const stats = getClientLoyaltyStats(phone);
+      const stampsHtml = Array.from({ length: stats.target }, (_, idx) => {
+        const filled = idx < stats.currentStamps;
+        const isLast = idx === stats.target - 1;
+        return `
+          <div class="aspect-square rounded-xl border flex flex-col items-center justify-center transition ${
+            filled
+              ? "bg-gradient-to-br from-amber-400 to-amber-600 border-amber-300 text-zinc-950 shadow-md shadow-amber-500/20"
+              : isLast
+              ? "bg-zinc-900/90 border-dashed border-amber-500/50 text-amber-400"
+              : "bg-zinc-950/80 border-zinc-800 text-zinc-600"
+          }">
+            ${filled
+              ? '<i data-lucide="scissors" class="w-4 h-4"></i>'
+              : isLast
+              ? '<i data-lucide="gift" class="w-4 h-4"></i>'
+              : `<span class="text-[11px] font-bold">${idx + 1}</span>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-950 to-amber-950/40 border ${stats.hasReward ? "border-amber-400" : "border-zinc-800"} p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                <i data-lucide="award" class="w-4 h-4"></i> Cartão Fidelidade Digital
+              </span>
+              <h3 class="font-display text-lg font-bold text-white mt-0.5">
+                ${stats.clientName ? stats.clientName : phone}
+              </h3>
+            </div>
+            <div class="text-left sm:text-right">
+              <span class="text-xs text-zinc-400 block">Progresso atual</span>
+              <span class="text-base font-bold text-amber-400">${stats.currentStamps} de ${stats.target} carimbos</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+            ${stampsHtml}
+          </div>
+
+          ${stats.hasReward ? `
+            <div class="rounded-xl bg-amber-500/15 border border-amber-400/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-amber-300">🎉 CARTÃO COMPLETO! VOCÊ GANHOU: ${state.settings.loyaltyReward.toUpperCase()}</p>
+                <p class="text-[11px] text-zinc-300 mt-0.5">Toque no botão ao lado para agendar seu atendimento gratuito.</p>
+              </div>
+              <button onclick="activateRedeemMode('${phone}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs shrink-0 transition">
+                Resgatar Prêmio Agora
+              </button>
+            </div>
+          ` : `
+            <p class="text-xs text-zinc-400">
+              Faltam <strong class="text-white">${stats.target - stats.currentStamps} atendimento(s) concluído(s)</strong> para ganhar <strong class="text-amber-400">${state.settings.loyaltyReward}</strong>.
+            </p>
+          `}
+        </div>
+      `;
+    }
+
+    function renderClientBookings() {
+      const container = document.getElementById("client-bookings-list");
+      const rawInput = document.getElementById("search-client-phone").value;
+      const rawQuery = rawInput.replace(/\D/g, "");
+      const ownedMap = getOwnedBookingsMap();
+
+      let list = [];
+      let phoneForLoyalty = rawInput;
+
+      if (rawQuery.length >= 10) {
+        list = state.bookings.filter(b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === rawQuery);
+      } else {
+        list = state.bookings.filter(b => !b.isBlock && Boolean(ownedMap[b.id]));
+        if (list.length && !phoneForLoyalty) {
+          phoneForLoyalty = list[list.length - 1].clientPhone || "";
+        }
+      }
+
+      renderLoyaltyCard(phoneForLoyalty);
+
+      list = list.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 
       if (!list.length) {
-        container.innerHTML = `<div class="col-span-full text-center py-10 text-zinc-500 text-sm">Nenhum agendamento encontrado para este número.</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-10 text-zinc-500 text-sm">Nenhum agendamento encontrado. Digite seu WhatsApp completo acima para consultar seus horários e seu Cartão Fidelidade.</div>`;
+        lucide.createIcons();
         return;
       }
 
       container.innerHTML = list.map(b => {
         const ownedHere = isBookingOwnedLocally(b.id) || adminUnlocked;
-        const ownedMap = getOwnedBookingsMap();
         const myCode = ownedMap[b.id] || b.cancelCode;
 
         const statusBadge = b.status === "completed"
@@ -1204,7 +1573,7 @@
             </div>
             <div class="text-sm">
               <p class="font-semibold text-white">${b.services.join(" + ")}</p>
-              <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${formatCurrency(b.total)}</p>
+              <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${b.isLoyaltyRedemption ? '<span class="text-amber-400 font-semibold">Prêmio Fidelidade (Grátis)</span>' : formatCurrency(b.total)}</p>
               ${ownedHere && myCode ? `<p class="text-[11px] text-amber-400/90 mt-1">Seu código pessoal: <strong class="tracking-widest">${myCode}</strong></p>` : ''}
             </div>
             ${b.status === "confirmed" ? (
@@ -1229,13 +1598,11 @@
       const booking = state.bookings.find(b => b.id === id);
       if (!booking) return;
 
-      // Se foi agendado neste mesmo navegador/celular ou se o barbeiro está logado, cancela direto
       if (isBookingOwnedLocally(id) || adminUnlocked) {
         cancelBookingById(id);
         return;
       }
 
-      // Em outro celular: exige o código pessoal de 4 dígitos do agendamento (ou o PIN do barbeiro)
       pendingCancelId = id;
       document.getElementById("cancel-code-input").value = "";
       document.getElementById("cancel-code-error").classList.add("hidden");
@@ -1363,9 +1730,13 @@
 
         const isCancelled = b.status === "cancelled";
         const isDone = b.status === "completed";
+        const hasPhone = normalizeBrazilPhone(b.clientPhone).length >= 12;
+        const minsLeft = getMinutesUntilBooking(b);
+        const isSoon = !isCancelled && !isDone && minsLeft !== null && minsLeft > 0 && minsLeft <= 120;
+        const loyaltyStats = hasPhone ? getClientLoyaltyStats(b.clientPhone) : null;
 
         return `
-          <div class="bg-surface border ${isDone ? 'border-emerald-500/30' : isCancelled ? 'border-red-500/20 opacity-60' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="bg-surface border ${isDone ? 'border-emerald-500/30' : isCancelled ? 'border-red-500/20 opacity-60' : b.isLoyaltyRedemption ? 'border-amber-400/70' : isSoon ? 'border-amber-500/60' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
               <div class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-center shrink-0">
                 <span class="block text-sm font-bold text-amber-400">${b.time}</span>
@@ -1376,15 +1747,25 @@
                   <span class="font-bold text-white text-sm">${b.clientName}</span>
                   ${b.clientPhone ? `<a href="https://wa.me/${normalizeBrazilPhone(b.clientPhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${b.clientPhone}</a>` : ''}
                   ${b.cancelCode ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-800 text-zinc-300">Cód: ${b.cancelCode}</span>` : ''}
-                  ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Pago (${b.paymentMethod || 'OK'})</span>` : ''}
+                  ${state.settings.loyaltyEnabled && loyaltyStats ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 font-semibold">⭐ ${loyaltyStats.currentStamps}/${loyaltyStats.target}</span>` : ''}
+                  ${b.isLoyaltyRedemption ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500 text-zinc-950 font-bold">PRÊMIO FIDELIDADE</span>` : ''}
+                  ${isSoon ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-semibold">Em ${minsLeft} min</span>` : ''}
+                  ${b.reminderSent ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-400 font-semibold">Aviso Enviado</span>` : ''}
+                  ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Concluído (${b.paymentMethod || 'OK'})</span>` : ''}
                   ${isCancelled ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-400 font-semibold">Cancelado</span>` : ''}
                 </div>
-                <p class="text-xs text-zinc-300 mt-1">${b.services.join(" + ")} • <strong class="text-amber-400">${formatCurrency(b.total)}</strong></p>
+                <p class="text-xs text-zinc-300 mt-1">${b.services.join(" + ")} • <strong class="text-amber-400">${b.isLoyaltyRedemption ? "Grátis (Fidelidade)" : formatCurrency(b.total)}</strong></p>
                 ${b.notes ? `<p class="text-[11px] text-zinc-400 mt-1 italic">Obs: ${b.notes}</p>` : ''}
               </div>
             </div>
 
-            <div class="flex items-center gap-2 self-end sm:self-center">
+            <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+              ${!isCancelled && !isDone && hasPhone ? `
+                <button onclick="sendClientWhatsAppReminder('${b.id}')" class="px-3 py-2 rounded-xl ${b.reminderSent ? 'bg-zinc-800 text-sky-400 border border-sky-500/30' : 'bg-sky-600 hover:bg-sky-500 text-white'} text-xs font-bold flex items-center gap-1 transition" title="Enviar mensagem de aviso no WhatsApp do cliente">
+                  <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                  <span>${b.reminderSent ? 'Reenviar Aviso' : 'Avisar Cliente'}</span>
+                </button>
+              ` : ''}
               ${!isCancelled && !isDone ? `
                 <button onclick="openPaymentModal('${b.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
                   Concluir
@@ -1462,6 +1843,8 @@
         date,
         time,
         cancelCode,
+        isLoyaltyRedemption: false,
+        reminderSent: false,
         status: "confirmed",
         paymentMethod: "",
         createdAt: new Date().toISOString()
@@ -1516,13 +1899,18 @@
       document.getElementById("cfg-pin").value = state.settings.pin;
       document.getElementById("cfg-firebase-url").value = state.settings.firebaseUrl || DEFAULT_FIREBASE_URL;
       document.getElementById("cfg-ntfy-topic").value = state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC;
+      document.getElementById("cfg-reminder-template").value = state.settings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE;
+      document.getElementById("cfg-reminder-minutes").value = String(state.settings.reminderMinutes || 30);
+      document.getElementById("cfg-loyalty-enabled").checked = Boolean(state.settings.loyaltyEnabled);
+      document.getElementById("cfg-loyalty-target").value = Number(state.settings.loyaltyTarget || 10);
+      document.getElementById("cfg-loyalty-reward").value = state.settings.loyaltyReward || "1 Corte Grátis";
       renderSettingsLists();
       switchSettingsTab("geral");
       openModal("modal-settings");
     }
 
     function switchSettingsTab(tab) {
-      ["geral", "servicos", "equipe", "nuvem"].forEach(t => {
+      ["geral", "fidelidade", "lembrete", "servicos", "equipe", "nuvem"].forEach(t => {
         document.getElementById(`sview-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`stab-${t}`);
         btn.className = t === tab
@@ -1540,6 +1928,22 @@
       await pushToCloud();
       refreshUI();
       showToast("Configurações salvas e sincronizadas!");
+    }
+
+    async function saveLoyaltySettings() {
+      state.settings.loyaltyEnabled = document.getElementById("cfg-loyalty-enabled").checked;
+      state.settings.loyaltyTarget = Math.max(2, Number(document.getElementById("cfg-loyalty-target").value || 10));
+      state.settings.loyaltyReward = document.getElementById("cfg-loyalty-reward").value.trim() || "1 Corte Grátis";
+      await pushToCloud();
+      refreshUI();
+      showToast("Regras do Cartão Fidelidade salvas!");
+    }
+
+    async function saveReminderSettings() {
+      state.settings.reminderTemplate = document.getElementById("cfg-reminder-template").value.trim() || DEFAULT_REMINDER_TEMPLATE;
+      state.settings.reminderMinutes = Number(document.getElementById("cfg-reminder-minutes").value || 30);
+      await pushToCloud();
+      showToast("Modelo de mensagem de aviso salvo!");
     }
 
     async function saveNtfySettings() {
@@ -1737,11 +2141,16 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       const savedPhone = localStorage.getItem("erikis_last_phone");
-      if (savedPhone) document.getElementById("search-client-phone").value = savedPhone;
+      if (savedPhone) {
+        document.getElementById("search-client-phone").value = savedPhone;
+        document.getElementById("client-phone").value = savedPhone;
+      }
 
       setupDynamicPwa();
       refreshUI();
       await pullFromCloud(true);
+      checkClientLoyaltyInline();
+      checkUpcomingReminders();
     });
   </script>
 </body>
