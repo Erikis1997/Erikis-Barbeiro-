@@ -117,10 +117,11 @@
           <span class="hidden sm:inline">Reservas & Fidelidade</span>
           <span class="sm:hidden">Reservas</span>
         </button>
-        <button onclick="openAdminGate()" id="tab-btn-admin" class="tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
+        <button onclick="openAdminGate()" id="tab-btn-admin" class="tab-btn relative px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1">
           <i data-lucide="shield-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400"></i>
           <span class="hidden sm:inline">Painel Barbeiro</span>
           <span class="sm:hidden">Painel</span>
+          <span id="nav-reactivate-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
         </button>
       </nav>
     </div>
@@ -322,7 +323,7 @@
               Conectado em Tempo Real
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes no WhatsApp, fidelidade e caixa diário.</p>
+          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes, reativação de clientes e caixa diário.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openQuickBookingModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -357,21 +358,57 @@
         </div>
       </div>
 
-      <!-- Filtros da Agenda -->
-      <div class="bg-surface border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="admin-filter-date" type="date" onchange="renderAdminPanel()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none" />
-          <select id="admin-filter-barber" onchange="renderAdminPanel()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
-            <option value="all">Todos os Barbeiros</option>
-          </select>
-        </div>
-        <button onclick="setAdminToday()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
-          Hoje
+      <!-- Sub-navegação do Painel: Agenda do Dia vs Hora de Voltar (Reativação) -->
+      <div class="flex items-center gap-2 border-b border-zinc-800 pb-3">
+        <button onclick="switchAdminSubTab('agenda')" id="admtab-agenda" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Agenda do Dia</span>
+        </button>
+        <button onclick="switchAdminSubTab('reativacao')" id="admtab-reativacao" class="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i data-lucide="user-check" class="w-4 h-4 text-rose-400"></i>
+          <span>Hora de Voltar</span>
+          <span id="admin-reactivate-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">0</span>
         </button>
       </div>
 
-      <!-- Lista de Agendamentos do Dia -->
-      <div id="admin-bookings-list" class="space-y-3"></div>
+      <!-- Sub-visão 1: Agenda do Dia -->
+      <div id="admin-subview-agenda" class="space-y-4">
+        <!-- Filtros da Agenda -->
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="admin-filter-date" type="date" onchange="renderAdminPanel()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none" />
+            <select id="admin-filter-barber" onchange="renderAdminPanel()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+              <option value="all">Todos os Barbeiros</option>
+            </select>
+          </div>
+          <button onclick="setAdminToday()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition">
+            Hoje
+          </button>
+        </div>
+
+        <!-- Lista de Agendamentos do Dia -->
+        <div id="admin-bookings-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Sub-visão 2: Aviso de "Hora de Voltar" (Reativação) -->
+      <div id="admin-subview-reativacao" class="hidden space-y-4">
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+              CLIENTES NA HORA DE VOLTAR
+            </h3>
+            <p id="reactivation-subtitle" class="text-xs text-zinc-400 mt-1">
+              Clientes cujo último corte concluído foi há mais de 20 dias e ainda não agendaram retorno.
+            </p>
+          </div>
+          <button onclick="openSettingsModal(); switchSettingsTab('reativacao');" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-amber-400 shrink-0 self-start sm:self-center">
+            Editar Prazo & Mensagem
+          </button>
+        </div>
+
+        <div id="reactivation-clients-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
     </section>
   </main>
 
@@ -552,7 +589,8 @@
       <div class="flex gap-2 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
         <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950">Barbearia & PIN</button>
         <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Cartão Fidelidade</button>
-        <button onclick="switchSettingsTab('lembrete')" id="stab-lembrete" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Mensagem de Aviso</button>
+        <button onclick="switchSettingsTab('reativacao')" id="stab-reativacao" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Hora de Voltar</button>
+        <button onclick="switchSettingsTab('lembrete')" id="stab-lembrete" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Aviso do Dia</button>
         <button onclick="switchSettingsTab('servicos')" id="stab-servicos" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Serviços</button>
         <button onclick="switchSettingsTab('equipe')" id="stab-equipe" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Equipe</button>
         <button onclick="switchSettingsTab('nuvem')" id="stab-nuvem" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Notificações & Nuvem</button>
@@ -600,6 +638,30 @@
         </div>
         <button onclick="saveLoyaltySettings()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
           Salvar Regras de Fidelidade
+        </button>
+      </div>
+
+      <!-- Sub-aba Hora de Voltar (Reativação) -->
+      <div id="sview-reativacao" class="hidden space-y-3 text-sm">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Configure após quantos dias sem cortar o cliente entra na lista <strong>Hora de Voltar</strong> e personalize a mensagem enviada no WhatsApp. Variáveis: <code class="text-amber-400">{cliente}</code>, <code class="text-amber-400">{dias}</code>, <code class="text-amber-400">{servico}</code>, <code class="text-amber-400">{fidelidade}</code> e <code class="text-amber-400">{link}</code>.
+        </p>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Avisar após quantos dias do último corte?</label>
+          <select id="cfg-reactivation-days" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <option value="15">15 dias sem voltar</option>
+            <option value="20">20 dias sem voltar (Recomendado)</option>
+            <option value="25">25 dias sem voltar</option>
+            <option value="30">30 dias sem voltar</option>
+            <option value="45">45 dias sem voltar</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Mensagem de Convite para Retorno</label>
+          <textarea id="cfg-reactivation-template" rows="6" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl p-3 text-xs text-white outline-none leading-relaxed"></textarea>
+        </div>
+        <button onclick="saveReactivationSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+          Salvar Configurações de Reativação
         </button>
       </div>
 
@@ -727,7 +789,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH E CARTÃO FIDELIDADE
+    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH, FIDELIDADE E REATIVAÇÃO
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
@@ -738,6 +800,13 @@
       "✂️ *Serviço:* {servico}\n" +
       "🧔 *Profissional:* {barbeiro}\n\n" +
       "Te aguardamos! Qualquer imprevisto, avise por aqui.";
+
+    const DEFAULT_REACTIVATION_TEMPLATE =
+      "💈 *HORA DE RENOVAR O VISUAL - {barbearia}*\n\n" +
+      "Fala, *{cliente}*! Tudo certo? Já faz *{dias} dias* desde o seu último atendimento ({servico}) por aqui.\n\n" +
+      "⭐ *Seu Cartão Fidelidade:* {fidelidade}\n\n" +
+      "Bora dar aquele talento no visual? Garanta seu horário pelo nosso app:\n" +
+      "👉 {link}";
 
     const STORAGE_KEY = "erikis_barbeiro_v3";
     const OWNED_BOOKINGS_KEY = "erikis_owned_bookings_v1";
@@ -754,7 +823,9 @@
         reminderMinutes: 30,
         loyaltyEnabled: true,
         loyaltyTarget: 10,
-        loyaltyReward: "1 Corte Grátis"
+        loyaltyReward: "1 Corte Grátis",
+        reactivationDays: 20,
+        reactivationTemplate: DEFAULT_REACTIVATION_TEMPLATE
       },
       services: [
         { id: "s1", name: "Corte Degradê / Social", price: 35, duration: 30 },
@@ -769,7 +840,8 @@
         { id: "b2", name: "Lucas", role: "Especialista em Cortes Modernos" },
         { id: "b3", name: "Rafael", role: "Clássico & Barboterapia" }
       ],
-      bookings: []
+      bookings: [],
+      reactivationLog: {}
     };
 
     let state = loadLocalState();
@@ -779,6 +851,7 @@
     let selectedTime = "";
     let redeemLoyaltyActive = false;
     let adminUnlocked = false;
+    let adminSubTab = "agenda";
     let completingBookingId = null;
     let pendingCancelId = null;
     let deferredPrompt = null;
@@ -823,12 +896,10 @@
         b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === clean
       );
 
-      // Cada atendimento concluído (exceto o que já foi resgate grátis) conta 1 carimbo
       const completedPaid = clientHistory.filter(
         b => b.status === "completed" && !b.isLoyaltyRedemption
       ).length;
 
-      // Quantos resgates já foram usados (confirmados ou concluídos)
       const redeemedCount = clientHistory.filter(
         b => b.isLoyaltyRedemption && b.status !== "cancelled"
       ).length;
@@ -902,6 +973,148 @@
     }
 
     // =========================================================================
+    // MOTOR DE REATIVAÇÃO: AVISO DE "HORA DE VOLTAR"
+    // =========================================================================
+    function daysBetweenISO(isoPast, isoToday) {
+      if (!isoPast || !isoToday) return 0;
+      const [y1, m1, d1] = isoPast.split("-").map(Number);
+      const [y2, m2, d2] = isoToday.split("-").map(Number);
+      const t1 = new Date(y1, m1 - 1, d1).getTime();
+      const t2 = new Date(y2, m2 - 1, d2).getTime();
+      return Math.floor((t2 - t1) / 86400000);
+    }
+
+    function getClientsDueForReturn() {
+      const thresholdDays = Math.max(7, Number(state.settings.reactivationDays || 20));
+      const todayISO = getTodayISO();
+      const byPhone = {};
+
+      state.bookings.forEach(b => {
+        if (b.isBlock) return;
+        const clean = (b.clientPhone || "").replace(/\D/g, "");
+        if (clean.length < 10) return;
+
+        if (!byPhone[clean]) {
+          byPhone[clean] = {
+            cleanPhone: clean,
+            displayPhone: b.clientPhone,
+            clientName: b.clientName || "Cliente",
+            lastCompleted: null,
+            hasFutureConfirmed: false
+          };
+        }
+
+        if (b.clientName) {
+          byPhone[clean].clientName = b.clientName;
+          byPhone[clean].displayPhone = b.clientPhone;
+        }
+
+        if (b.status === "confirmed" && b.date >= todayISO) {
+          byPhone[clean].hasFutureConfirmed = true;
+        }
+
+        if (b.status === "completed") {
+          const prev = byPhone[clean].lastCompleted;
+          if (!prev || (b.date + b.time) > (prev.date + prev.time)) {
+            byPhone[clean].lastCompleted = b;
+          }
+        }
+      });
+
+      const dueList = [];
+      Object.values(byPhone).forEach(entry => {
+        if (!entry.lastCompleted || entry.hasFutureConfirmed) return;
+        const daysSince = daysBetweenISO(entry.lastCompleted.date, todayISO);
+        if (daysSince >= thresholdDays) {
+          const loyalty = getClientLoyaltyStats(entry.displayPhone);
+          const lastInviteISO = (state.reactivationLog || {})[entry.cleanPhone] || "";
+          const daysSinceInvite = lastInviteISO ? daysBetweenISO(lastInviteISO.split("T")[0], todayISO) : null;
+
+          dueList.push({
+            ...entry,
+            daysSince,
+            lastDate: entry.lastCompleted.date,
+            lastServices: (entry.lastCompleted.services || []).join(" + "),
+            loyalty,
+            invitedRecently: daysSinceInvite !== null && daysSinceInvite < 7,
+            lastInviteISO
+          });
+        }
+      });
+
+      return dueList.sort((a, b) => b.daysSince - a.daysSince);
+    }
+
+    function updateReactivationBadges() {
+      const dueList = getClientsDueForReturn();
+      const pendingCount = dueList.filter(c => !c.invitedRecently).length;
+      const navBadge = document.getElementById("nav-reactivate-badge");
+      const admBadge = document.getElementById("admin-reactivate-count");
+
+      if (navBadge) {
+        navBadge.textContent = pendingCount;
+        navBadge.classList.toggle("hidden", pendingCount === 0);
+      }
+      if (admBadge) {
+        admBadge.textContent = dueList.length;
+      }
+    }
+
+    function buildReactivationMessage(clientItem) {
+      const template = state.settings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
+      const appLink = window.location.href.split("#")[0];
+      const loyaltyText = clientItem.loyalty.hasReward
+        ? `🎉 Cartão Completo (${clientItem.loyalty.target}/${clientItem.loyalty.target}) — ${state.settings.loyaltyReward} disponível!`
+        : `${clientItem.loyalty.currentStamps} de ${clientItem.loyalty.target} carimbos`;
+
+      return template
+        .replace(/\{barbearia\}/gi, state.settings.name || "ERIKIS BARBEIRO")
+        .replace(/\{cliente\}/gi, clientItem.clientName || "Cliente")
+        .replace(/\{dias\}/gi, String(clientItem.daysSince))
+        .replace(/\{servico\}/gi, clientItem.lastServices || "Corte")
+        .replace(/\{fidelidade\}/gi, loyaltyText)
+        .replace(/\{link\}/gi, appLink);
+    }
+
+    async function sendReactivationInvite(cleanPhone) {
+      const dueList = getClientsDueForReturn();
+      const target = dueList.find(c => c.cleanPhone === cleanPhone);
+      if (!target) return;
+
+      const waPhone = normalizeBrazilPhone(target.displayPhone);
+      if (!waPhone || waPhone.length < 12) {
+        return showToast("WhatsApp do cliente inválido.");
+      }
+
+      const msg = buildReactivationMessage(target);
+      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+
+      if (!state.reactivationLog) state.reactivationLog = {};
+      state.reactivationLog[cleanPhone] = new Date().toISOString();
+      await pushToCloud();
+      updateReactivationBadges();
+      renderReactivationList();
+
+      window.open(waUrl, "_blank");
+    }
+
+    function checkDailyReactivationAlert() {
+      const todayISO = getTodayISO();
+      const lastCheckKey = "erikis_reactivation_ntfy_date";
+      if (localStorage.getItem(lastCheckKey) === todayISO) return;
+
+      const pending = getClientsDueForReturn().filter(c => !c.invitedRecently);
+      if (pending.length > 0) {
+        localStorage.setItem(lastCheckKey, todayISO);
+        const namesPreview = pending.slice(0, 3).map(c => `${c.clientName} (${c.daysSince}d)`).join(", ");
+        sendNtfyPush(
+          `Hora de Voltar: ${pending.length} cliente(s)`,
+          `Clientes sem agendar há +${state.settings.reactivationDays || 20} dias: ${namesPreview}. Abra o Painel > Hora de Voltar para chamar no WhatsApp.`
+        );
+      }
+    }
+
+    // =========================================================================
     // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
     // =========================================================================
     function normalizeBrazilPhone(raw) {
@@ -927,14 +1140,17 @@
             reminderMinutes: Number((parsed.settings && parsed.settings.reminderMinutes) || 30),
             loyaltyEnabled: parsed.settings && typeof parsed.settings.loyaltyEnabled === "boolean" ? parsed.settings.loyaltyEnabled : true,
             loyaltyTarget: Number((parsed.settings && parsed.settings.loyaltyTarget) || 10),
-            loyaltyReward: (parsed.settings && parsed.settings.loyaltyReward) || "1 Corte Grátis"
+            loyaltyReward: (parsed.settings && parsed.settings.loyaltyReward) || "1 Corte Grátis",
+            reactivationDays: Number((parsed.settings && parsed.settings.reactivationDays) || 20),
+            reactivationTemplate: (parsed.settings && parsed.settings.reactivationTemplate) || DEFAULT_REACTIVATION_TEMPLATE
           };
           mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           return {
             settings: mergedSettings,
             services: parsed.services && parsed.services.length ? parsed.services : DEFAULT_STATE.services,
             barbers: parsed.barbers && parsed.barbers.length ? parsed.barbers : DEFAULT_STATE.barbers,
-            bookings: Array.isArray(parsed.bookings) ? parsed.bookings : []
+            bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+            reactivationLog: parsed.reactivationLog && typeof parsed.reactivationLog === "object" ? parsed.reactivationLog : {}
           };
         }
       } catch (e) {}
@@ -989,12 +1205,15 @@
           mergedSettings.loyaltyEnabled = typeof mergedSettings.loyaltyEnabled === "boolean" ? mergedSettings.loyaltyEnabled : true;
           mergedSettings.loyaltyTarget = Number(mergedSettings.loyaltyTarget || 10);
           mergedSettings.loyaltyReward = mergedSettings.loyaltyReward || "1 Corte Grátis";
+          mergedSettings.reactivationDays = Number(mergedSettings.reactivationDays || 20);
+          mergedSettings.reactivationTemplate = mergedSettings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
 
           const merged = {
             settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
             barbers: Array.isArray(cloudData.barbers) && cloudData.barbers.length ? cloudData.barbers : state.barbers,
-            bookings: Array.isArray(cloudData.bookings) ? cloudData.bookings : []
+            bookings: Array.isArray(cloudData.bookings) ? cloudData.bookings : [],
+            reactivationLog: cloudData.reactivationLog && typeof cloudData.reactivationLog === "object" ? cloudData.reactivationLog : (state.reactivationLog || {})
           };
           if (JSON.stringify(merged) !== JSON.stringify(state)) {
             state = merged;
@@ -1176,6 +1395,7 @@
       renderTimesGrid();
       updateSummary();
       renderClientBookings();
+      updateReactivationBadges();
       if (adminUnlocked) renderAdminPanel();
       lucide.createIcons();
     }
@@ -1354,7 +1574,6 @@
         return showToast("Ops! Esse horário acabou de ser reservado. Escolha outro.");
       }
 
-      // Valida se o cliente realmente tem pontos suficientes para resgatar o prêmio
       let isRedeeming = false;
       if (redeemLoyaltyActive) {
         const stats = getClientLoyaltyStats(phone);
@@ -1395,7 +1614,6 @@
       registerOwnedBooking(booking.id, cancelCode);
       await pushToCloud();
 
-      // 1. Dispara alerta push instantâneo no seu celular via ntfy.sh
       const pushTitle = isRedeeming
         ? `Resgate Fidelidade: ${booking.clientName}`
         : `Novo Agendamento: ${booking.clientName}`;
@@ -1409,7 +1627,6 @@
       localStorage.setItem("erikis_last_phone", phone);
       document.getElementById("search-client-phone").value = phone;
 
-      // 2. Prepara e abre automaticamente a mensagem no WhatsApp
       const rawText =
         `💈 *${isRedeeming ? "RESGATE CARTÃO FIDELIDADE" : "NOVO AGENDAMENTO"} - ${state.settings.name}*\n\n` +
         `👤 *Cliente:* ${booking.clientName}\n` +
@@ -1675,12 +1892,95 @@
       }
     }
 
+    function switchAdminSubTab(sub) {
+      adminSubTab = sub;
+      document.getElementById("admin-subview-agenda").classList.toggle("hidden", sub !== "agenda");
+      document.getElementById("admin-subview-reativacao").classList.toggle("hidden", sub !== "reativacao");
+
+      const btnAgenda = document.getElementById("admtab-agenda");
+      const btnReat = document.getElementById("admtab-reativacao");
+
+      if (sub === "agenda") {
+        btnAgenda.className = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
+        btnReat.className = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
+      } else {
+        btnAgenda.className = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
+        btnReat.className = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
+        renderReactivationList();
+      }
+      lucide.createIcons();
+    }
+
+    function renderReactivationList() {
+      const container = document.getElementById("reactivation-clients-list");
+      const threshold = Number(state.settings.reactivationDays || 20);
+      document.getElementById("reactivation-subtitle").textContent =
+        `Clientes cujo último corte concluído foi há ${threshold} dias ou mais e ainda não agendaram retorno.`;
+
+      const dueList = getClientsDueForReturn();
+      updateReactivationBadges();
+
+      if (!dueList.length) {
+        container.innerHTML = `
+          <div class="col-span-full bg-surface border border-zinc-800 rounded-2xl p-8 text-center text-zinc-500 text-sm">
+            Nenhum cliente está atrasado para retorno no momento (prazo atual: +${threshold} dias).
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = dueList.map(c => {
+        const urgencyColor = c.daysSince >= 35 ? "text-rose-400 bg-rose-500/15 border-rose-500/30" : "text-amber-400 bg-amber-500/15 border-amber-500/30";
+        return `
+          <div class="bg-surface border ${c.invitedRecently ? 'border-zinc-800 opacity-85' : 'border-amber-500/35'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-white text-sm">${c.clientName}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${urgencyColor}">
+                  Há ${c.daysSince} dias
+                </span>
+              </div>
+              <p class="text-xs text-zinc-400">
+                WhatsApp: <span class="text-zinc-200">${c.displayPhone}</span>
+              </p>
+              <p class="text-xs text-zinc-400">
+                Último corte: <span class="text-zinc-200">${formatDateBR(c.lastDate)}</span> (${c.lastServices})
+              </p>
+              <div class="flex items-center gap-2 flex-wrap pt-1">
+                ${state.settings.loyaltyEnabled ? `
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.loyalty.hasReward ? 'bg-amber-500 text-zinc-950 font-bold' : 'bg-amber-500/15 text-amber-300'}">
+                    ${c.loyalty.hasReward ? '🎉 Prêmio Fidelidade Pronto!' : `⭐ Fidelidade: ${c.loyalty.currentStamps}/${c.loyalty.target}`}
+                  </span>
+                ` : ''}
+                ${c.invitedRecently ? `
+                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-400 font-semibold">
+                    Convite enviado em ${formatDateBR(c.lastInviteISO.split("T")[0])}
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <button onclick="sendReactivationInvite('${c.cleanPhone}')" class="w-full py-2.5 px-3 rounded-xl ${c.invitedRecently ? 'bg-zinc-800 hover:bg-zinc-700 text-sky-400 border border-sky-500/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>${c.invitedRecently ? 'Chamar Novamente no WhatsApp' : 'Enviar Aviso "Hora de Voltar"'}</span>
+            </button>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
     function setAdminToday() {
       document.getElementById("admin-filter-date").value = getTodayISO();
       renderAdminPanel();
     }
 
     function renderAdminPanel() {
+      updateReactivationBadges();
+      if (adminSubTab === "reativacao") {
+        renderReactivationList();
+      }
+
       const filterDate = document.getElementById("admin-filter-date").value || getTodayISO();
       const filterBarber = document.getElementById("admin-filter-barber").value || "all";
 
@@ -1904,13 +2204,15 @@
       document.getElementById("cfg-loyalty-enabled").checked = Boolean(state.settings.loyaltyEnabled);
       document.getElementById("cfg-loyalty-target").value = Number(state.settings.loyaltyTarget || 10);
       document.getElementById("cfg-loyalty-reward").value = state.settings.loyaltyReward || "1 Corte Grátis";
+      document.getElementById("cfg-reactivation-days").value = String(state.settings.reactivationDays || 20);
+      document.getElementById("cfg-reactivation-template").value = state.settings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
       renderSettingsLists();
       switchSettingsTab("geral");
       openModal("modal-settings");
     }
 
     function switchSettingsTab(tab) {
-      ["geral", "fidelidade", "lembrete", "servicos", "equipe", "nuvem"].forEach(t => {
+      ["geral", "fidelidade", "reativacao", "lembrete", "servicos", "equipe", "nuvem"].forEach(t => {
         document.getElementById(`sview-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`stab-${t}`);
         btn.className = t === tab
@@ -1937,6 +2239,14 @@
       await pushToCloud();
       refreshUI();
       showToast("Regras do Cartão Fidelidade salvas!");
+    }
+
+    async function saveReactivationSettings() {
+      state.settings.reactivationDays = Math.max(7, Number(document.getElementById("cfg-reactivation-days").value || 20));
+      state.settings.reactivationTemplate = document.getElementById("cfg-reactivation-template").value.trim() || DEFAULT_REACTIVATION_TEMPLATE;
+      await pushToCloud();
+      refreshUI();
+      showToast("Configurações de Hora de Voltar salvas!");
     }
 
     async function saveReminderSettings() {
@@ -2077,9 +2387,9 @@
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (t === tab) {
-          btn.className = "tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1";
+          btn.className = "tab-btn relative px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500 text-zinc-950 transition flex items-center gap-1";
         } else {
-          btn.className = "tab-btn px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1";
+          btn.className = "tab-btn relative px-2 py-1.5 sm:px-3 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1";
         }
       });
       document.getElementById("mobile-sticky-bar").classList.toggle("hidden", tab !== "agendar");
@@ -2151,6 +2461,7 @@
       await pullFromCloud(true);
       checkClientLoyaltyInline();
       checkUpcomingReminders();
+      checkDailyReactivationAlert();
     });
   </script>
 </body>
