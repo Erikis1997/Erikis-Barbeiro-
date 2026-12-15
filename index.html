@@ -423,7 +423,7 @@
     </button>
   </div>
 
-  <!-- ==================== MODAL: CONFIRMAÇÃO DE AGENDAMENTO ==================== -->
+  <!-- ==================== MODAL: CONFIRMAÇÃO DE AGENDAMENTO + AGENDA CLIENTE ==================== -->
   <div id="modal-success" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 animate-fade">
       <div class="text-center">
@@ -431,7 +431,7 @@
           <i data-lucide="check" class="w-7 h-7"></i>
         </div>
         <h3 class="font-display text-xl font-bold text-white">HORÁRIO RESERVADO!</h3>
-        <p class="text-xs text-zinc-400 mt-1">Guarde seu código de 4 dígitos caso precise cancelar em outro aparelho.</p>
+        <p class="text-xs text-zinc-400 mt-1">Salve o lembrete na agenda do seu celular ou confirme no WhatsApp.</p>
       </div>
 
       <div id="modal-success-details" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm space-y-2"></div>
@@ -439,10 +439,23 @@
       <div class="space-y-2.5">
         <a id="btn-whatsapp-confirm" href="#" target="_blank" rel="noopener" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
           <i data-lucide="message-circle" class="w-5 h-5"></i>
-          <span>Abrir WhatsApp da Barbearia</span>
+          <span>Confirmar no WhatsApp da Barbearia</span>
         </a>
-        <button onclick="closeModal('modal-success')" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-sm transition">
-          Concluir
+
+        <!-- Botões de Lembrete na Agenda do Celular (Google Calendar + .ics nativo) -->
+        <div class="grid grid-cols-2 gap-2">
+          <a id="btn-google-calendar" href="#" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i>
+            <span>Google Agenda</span>
+          </a>
+          <button id="btn-download-ics" type="button" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="bell-plus" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span>Agenda Celular (.ics)</span>
+          </button>
+        </div>
+
+        <button onclick="closeModal('modal-success')" class="w-full py-2.5 px-4 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-zinc-400 border border-zinc-800 font-semibold text-xs transition">
+          Fechar
         </button>
       </div>
     </div>
@@ -806,9 +819,12 @@
         <!-- Firebase Realtime Database -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-white">Firebase Realtime Database</span>
-            <span id="settings-cloud-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400">Conectado em Tempo Real</span>
+            <span class="font-bold text-white">Firebase Realtime Database (Gravação Granular)</span>
+            <span id="settings-cloud-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400">PATCH / DELETE Ativo</span>
           </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">
+            Cada agendamento é gravado individualmente em <code class="text-amber-400">bookings/{id}</code>, garantindo zero perda de dados mesmo com vários clientes agendando ao mesmo tempo.
+          </p>
           <input id="cfg-firebase-url" type="text" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
           <button onclick="updateFirebaseUrl()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs transition">
             Conectar & Sincronizar Agora
@@ -856,7 +872,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM FIREBASE, WHATSAPP, NTFY.SH, FIDELIDADE E AGENDA INTELIGENTE
+    // CONFIGURAÇÃO PADRÃO COM GRAVAÇÃO GRANULAR (PATCH/DELETE), AGENDA & CALENDÁRIO
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
@@ -875,7 +891,7 @@
       "Bora dar aquele talento no visual? Garanta seu horário pelo nosso app:\n" +
       "👉 {link}";
 
-    const STORAGE_KEY = "erikis_barbeiro_v3";
+    const STORAGE_KEY = "erikis_barbeiro_v4";
     const OWNED_BOOKINGS_KEY = "erikis_owned_bookings_v1";
     const DAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -931,6 +947,95 @@
     let pendingCancelId = null;
     let deferredPrompt = null;
     let draftOpenDays = [...state.settings.openDays];
+    let isSyncing = false;
+
+    // =========================================================================
+    // MOTOR DE LEMBRETE NA AGENDA DO CLIENTE (GOOGLE CALENDAR & .ICS NATIVO)
+    // =========================================================================
+    function formatToICSDateLocal(dateISO, timeHHMM) {
+      const [y, m, d] = dateISO.split("-");
+      const [hh, mm] = timeHHMM.split(":");
+      return `${y}${m}${d}T${hh}${mm}00`;
+    }
+
+    function buildGoogleCalendarUrl(booking) {
+      const duration = getBookingDuration(booking);
+      const endTime = minutesToTime(timeToMinutes(booking.time) + duration);
+      const startStr = formatToICSDateLocal(booking.date, booking.time);
+      const endStr = formatToICSDateLocal(booking.date, endTime);
+
+      const title = `✂️ ${state.settings.name} — ${booking.services.join(" + ")}`;
+      const details =
+        `Agendamento confirmado na ${state.settings.name}.\n` +
+        `Profissional: ${booking.barberName}\n` +
+        `Serviços: ${booking.services.join(" + ")} (${duration} min)\n` +
+        `Valor: ${booking.isLoyaltyRedemption ? "GRÁTIS (Prêmio Fidelidade)" : formatCurrency(booking.total)}\n` +
+        `Código de segurança: ${booking.cancelCode || ""}`;
+      const location = state.settings.address || state.settings.name;
+
+      return (
+        `https://calendar.google.com/calendar/render?action=TEMPLATE` +
+        `&text=${encodeURIComponent(title)}` +
+        `&dates=${startStr}/${endStr}` +
+        `&details=${encodeURIComponent(details)}` +
+        `&location=${encodeURIComponent(location)}`
+      );
+    }
+
+    function downloadBookingICS(bookingId) {
+      const booking = state.bookings.find(b => b.id === bookingId);
+      if (!booking) return showToast("Agendamento não encontrado.");
+
+      const duration = getBookingDuration(booking);
+      const endTime = minutesToTime(timeToMinutes(booking.time) + duration);
+      const dtStart = formatToICSDateLocal(booking.date, booking.time);
+      const dtEnd = formatToICSDateLocal(booking.date, endTime);
+      const dtStamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      const summary = `${state.settings.name} - ${booking.services.join(" + ")}`;
+      const description =
+        `Profissional: ${booking.barberName}\\n` +
+        `Servicos: ${booking.services.join(" + ")} (${duration} min)\\n` +
+        `Valor: ${booking.isLoyaltyRedemption ? "GRATIS (Fidelidade)" : formatCurrency(booking.total)}\\n` +
+        `Codigo pessoal: ${booking.cancelCode || ""}`;
+      const location = (state.settings.address || state.settings.name).replace(/,/g, "\\,");
+
+      const icsLines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Erikis Barbeiro//Agendamento//PT-BR",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${booking.id}@erikisbarbeiro.app`,
+        `DTSTAMP:${dtStamp}`,
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${description}`,
+        `LOCATION:${location}`,
+        "STATUS:CONFIRMED",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT60M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:Lembrete: Seu horario na ${state.settings.name} e em 1 hora!`,
+        "END:VALARM",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:Seu horario na ${state.settings.name} comeca em 15 minutos!`,
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsLines], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `agendamento-${booking.date}-${booking.time.replace(":", "h")}.ics`;
+      a.click();
+      showToast("Arquivo de agenda baixado! Abra-o para salvar os alarmes no celular.");
+    }
 
     // =========================================================================
     // MOTOR DA AGENDA INTELIGENTE (DURAÇÃO REAL, EXPEDIENTE, ALMOÇO E FOLGAS)
@@ -1022,7 +1127,6 @@
       return slots;
     }
 
-    // Verifica se um intervalo [startTime, startTime + durationMinutes) está 100% livre
     function isRangeAvailable(date, startTime, durationMinutes, barberId) {
       if (!isBarberAvailableOnDate(barberId, date)) return false;
 
@@ -1282,8 +1386,11 @@
       const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
 
       if (!state.reactivationLog) state.reactivationLog = {};
-      state.reactivationLog[cleanPhone] = new Date().toISOString();
-      await pushToCloud();
+      const sentAt = new Date().toISOString();
+      state.reactivationLog[cleanPhone] = sentAt;
+      saveLocalOnly();
+      await patchCloudNode(`reactivationLog`, { [cleanPhone]: sentAt });
+
       updateReactivationBadges();
       renderReactivationList();
 
@@ -1307,7 +1414,7 @@
     }
 
     // =========================================================================
-    // PERSISTÊNCIA LOCAL + SINCRONIZAÇÃO EM TEMPO REAL (FIREBASE REST)
+    // PERSISTÊNCIA LOCAL + GRAVAÇÃO GRANULAR EM TEMPO REAL (FIREBASE PATCH/DELETE)
     // =========================================================================
     function normalizeBrazilPhone(raw) {
       let digits = String(raw || "").replace(/\D/g, "");
@@ -1318,41 +1425,51 @@
       return digits;
     }
 
+    function mergeSettingsWithDefaults(rawSettings = {}) {
+      const merged = {
+        ...DEFAULT_STATE.settings,
+        ...rawSettings,
+        firebaseUrl: rawSettings.firebaseUrl || DEFAULT_FIREBASE_URL,
+        ntfyTopic: rawSettings.ntfyTopic || DEFAULT_NTFY_TOPIC,
+        reminderTemplate: rawSettings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE,
+        reminderMinutes: Number(rawSettings.reminderMinutes || 30),
+        loyaltyEnabled: typeof rawSettings.loyaltyEnabled === "boolean" ? rawSettings.loyaltyEnabled : true,
+        loyaltyTarget: Number(rawSettings.loyaltyTarget || 10),
+        loyaltyReward: rawSettings.loyaltyReward || "1 Corte Grátis",
+        reactivationDays: Number(rawSettings.reactivationDays || 20),
+        reactivationTemplate: rawSettings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE,
+        openDays: Array.isArray(rawSettings.openDays) ? rawSettings.openDays : [1, 2, 3, 4, 5, 6],
+        workStart: rawSettings.workStart || "09:00",
+        workEnd: rawSettings.workEnd || "20:00",
+        lunchEnabled: typeof rawSettings.lunchEnabled === "boolean" ? rawSettings.lunchEnabled : true,
+        lunchStart: rawSettings.lunchStart || "12:00",
+        lunchEnd: rawSettings.lunchEnd || "13:30",
+        cancelMinHours: rawSettings.cancelMinHours !== undefined ? Number(rawSettings.cancelMinHours) : 2
+      };
+      merged.whatsapp = normalizeBrazilPhone(merged.whatsapp) || DEFAULT_STATE.settings.whatsapp;
+      return merged;
+    }
+
+    function normalizeBookingsCollection(rawBookings) {
+      if (!rawBookings) return [];
+      const arr = Array.isArray(rawBookings) ? rawBookings : Object.values(rawBookings);
+      return arr.filter(b => b && typeof b === "object" && b.id);
+    }
+
     function loadLocalState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("erikis_barbeiro_v3");
         if (raw) {
           const parsed = JSON.parse(raw);
-          const mergedSettings = {
-            ...DEFAULT_STATE.settings,
-            ...(parsed.settings || {}),
-            firebaseUrl: (parsed.settings && parsed.settings.firebaseUrl) || DEFAULT_FIREBASE_URL,
-            ntfyTopic: (parsed.settings && parsed.settings.ntfyTopic) || DEFAULT_NTFY_TOPIC,
-            reminderTemplate: (parsed.settings && parsed.settings.reminderTemplate) || DEFAULT_REMINDER_TEMPLATE,
-            reminderMinutes: Number((parsed.settings && parsed.settings.reminderMinutes) || 30),
-            loyaltyEnabled: parsed.settings && typeof parsed.settings.loyaltyEnabled === "boolean" ? parsed.settings.loyaltyEnabled : true,
-            loyaltyTarget: Number((parsed.settings && parsed.settings.loyaltyTarget) || 10),
-            loyaltyReward: (parsed.settings && parsed.settings.loyaltyReward) || "1 Corte Grátis",
-            reactivationDays: Number((parsed.settings && parsed.settings.reactivationDays) || 20),
-            reactivationTemplate: (parsed.settings && parsed.settings.reactivationTemplate) || DEFAULT_REACTIVATION_TEMPLATE,
-            openDays: parsed.settings && Array.isArray(parsed.settings.openDays) ? parsed.settings.openDays : [1, 2, 3, 4, 5, 6],
-            workStart: (parsed.settings && parsed.settings.workStart) || "09:00",
-            workEnd: (parsed.settings && parsed.settings.workEnd) || "20:00",
-            lunchEnabled: parsed.settings && typeof parsed.settings.lunchEnabled === "boolean" ? parsed.settings.lunchEnabled : true,
-            lunchStart: (parsed.settings && parsed.settings.lunchStart) || "12:00",
-            lunchEnd: (parsed.settings && parsed.settings.lunchEnd) || "13:30",
-            cancelMinHours: parsed.settings && parsed.settings.cancelMinHours !== undefined ? Number(parsed.settings.cancelMinHours) : 2
-          };
-          mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
           const barbers = (parsed.barbers && parsed.barbers.length ? parsed.barbers : DEFAULT_STATE.barbers).map(b => ({
             ...b,
             offDays: Array.isArray(b.offDays) ? b.offDays : []
           }));
           return {
-            settings: mergedSettings,
+            settings: mergeSettingsWithDefaults(parsed.settings || {}),
             services: parsed.services && parsed.services.length ? parsed.services : DEFAULT_STATE.services,
             barbers,
-            bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+            bookings: normalizeBookingsCollection(parsed.bookings),
             reactivationLog: parsed.reactivationLog && typeof parsed.reactivationLog === "object" ? parsed.reactivationLog : {}
           };
         }
@@ -1364,22 +1481,24 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function getCleanDbUrl() {
+    function getBaseNodeUrl(subPath = "") {
       let url = (state.settings.firebaseUrl || DEFAULT_FIREBASE_URL).trim();
       if (!url) return "";
       if (!url.endsWith("/")) url += "/";
-      return url + "erikis_barbeiro.json";
+      const cleanSub = subPath ? "/" + subPath.replace(/^\/+/, "") : "";
+      return `${url}erikis_barbeiro${cleanSub}.json`;
     }
 
-    async function pushToCloud() {
+    // Grava apenas o nó alterado via PATCH (nunca sobrescreve outros agendamentos)
+    async function patchCloudNode(subPath, payload) {
       saveLocalOnly();
-      const endpoint = getCleanDbUrl();
+      const endpoint = getBaseNodeUrl(subPath);
       if (!endpoint) return;
       try {
         const res = await fetch(endpoint, {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state)
+          body: JSON.stringify(payload)
         });
         setCloudIndicator(res.ok);
       } catch (err) {
@@ -1387,9 +1506,56 @@
       }
     }
 
-    async function pullFromCloud(isInitial = false) {
-      const endpoint = getCleanDbUrl();
+    // Grava/substitui um nó específico (ex: settings, services, barbers ou bookings/{id})
+    async function putCloudNode(subPath, payload) {
+      saveLocalOnly();
+      const endpoint = getBaseNodeUrl(subPath);
       if (!endpoint) return;
+      try {
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        setCloudIndicator(res.ok);
+      } catch (err) {
+        setCloudIndicator(false);
+      }
+    }
+
+    // Remove apenas um agendamento específico via DELETE
+    async function deleteCloudNode(subPath) {
+      saveLocalOnly();
+      const endpoint = getBaseNodeUrl(subPath);
+      if (!endpoint) return;
+      try {
+        const res = await fetch(endpoint, { method: "DELETE" });
+        setCloudIndicator(res.ok);
+      } catch (err) {
+        setCloudIndicator(false);
+      }
+    }
+
+    async function syncFullSeedToCloud() {
+      const bookingsMap = {};
+      state.bookings.forEach(b => {
+        if (b && b.id) bookingsMap[b.id] = b;
+      });
+      await putCloudNode("", {
+        settings: state.settings,
+        services: state.services,
+        barbers: state.barbers,
+        bookings: bookingsMap,
+        reactivationLog: state.reactivationLog || {}
+      });
+    }
+
+    async function pullFromCloud(isInitial = false) {
+      if (isSyncing) return;
+      const endpoint = getBaseNodeUrl("");
+      if (!endpoint) return;
+
+      isSyncing = true;
       try {
         const res = await fetch(endpoint, { cache: "no-store" });
         if (!res.ok) {
@@ -1400,46 +1566,43 @@
         setCloudIndicator(true);
 
         if (cloudData && typeof cloudData === "object") {
-          const mergedSettings = { ...state.settings, ...(cloudData.settings || {}) };
-          mergedSettings.whatsapp = normalizeBrazilPhone(mergedSettings.whatsapp) || DEFAULT_STATE.settings.whatsapp;
-          mergedSettings.ntfyTopic = mergedSettings.ntfyTopic || DEFAULT_NTFY_TOPIC;
-          mergedSettings.reminderTemplate = mergedSettings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE;
-          mergedSettings.reminderMinutes = Number(mergedSettings.reminderMinutes || 30);
-          mergedSettings.loyaltyEnabled = typeof mergedSettings.loyaltyEnabled === "boolean" ? mergedSettings.loyaltyEnabled : true;
-          mergedSettings.loyaltyTarget = Number(mergedSettings.loyaltyTarget || 10);
-          mergedSettings.loyaltyReward = mergedSettings.loyaltyReward || "1 Corte Grátis";
-          mergedSettings.reactivationDays = Number(mergedSettings.reactivationDays || 20);
-          mergedSettings.reactivationTemplate = mergedSettings.reactivationTemplate || DEFAULT_REACTIVATION_TEMPLATE;
-          mergedSettings.openDays = Array.isArray(mergedSettings.openDays) ? mergedSettings.openDays : [1, 2, 3, 4, 5, 6];
-          mergedSettings.workStart = mergedSettings.workStart || "09:00";
-          mergedSettings.workEnd = mergedSettings.workEnd || "20:00";
-          mergedSettings.lunchEnabled = typeof mergedSettings.lunchEnabled === "boolean" ? mergedSettings.lunchEnabled : true;
-          mergedSettings.lunchStart = mergedSettings.lunchStart || "12:00";
-          mergedSettings.lunchEnd = mergedSettings.lunchEnd || "13:30";
-          mergedSettings.cancelMinHours = mergedSettings.cancelMinHours !== undefined ? Number(mergedSettings.cancelMinHours) : 2;
+          const wasLegacyArray = Array.isArray(cloudData.bookings);
+          const mergedSettings = mergeSettingsWithDefaults(cloudData.settings || state.settings);
 
           const barbers = (Array.isArray(cloudData.barbers) && cloudData.barbers.length ? cloudData.barbers : state.barbers).map(b => ({
             ...b,
             offDays: Array.isArray(b.offDays) ? b.offDays : []
           }));
 
+          const normalizedBookings = normalizeBookingsCollection(cloudData.bookings);
+
           const merged = {
             settings: mergedSettings,
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
             barbers,
-            bookings: Array.isArray(cloudData.bookings) ? cloudData.bookings : [],
+            bookings: normalizedBookings,
             reactivationLog: cloudData.reactivationLog && typeof cloudData.reactivationLog === "object" ? cloudData.reactivationLog : (state.reactivationLog || {})
           };
+
           if (JSON.stringify(merged) !== JSON.stringify(state)) {
             state = merged;
             saveLocalOnly();
             refreshUI();
           }
+
+          // Migra automaticamente formato antigo (Array) para mapa por ID (bookings/{id}) sem perda
+          if (wasLegacyArray && normalizedBookings.length > 0) {
+            const bookingsMap = {};
+            normalizedBookings.forEach(b => { bookingsMap[b.id] = b; });
+            await putCloudNode("bookings", bookingsMap);
+          }
         } else if (isInitial) {
-          await pushToCloud();
+          await syncFullSeedToCloud();
         }
       } catch (err) {
         setCloudIndicator(false);
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -1538,9 +1701,10 @@
       const msg = buildReminderMessage(booking);
       const waUrl = `https://wa.me/${clientPhone}?text=${encodeURIComponent(msg)}`;
 
+      const sentAt = new Date().toISOString();
       state.bookings[idx].reminderSent = true;
-      state.bookings[idx].reminderSentAt = new Date().toISOString();
-      await pushToCloud();
+      state.bookings[idx].reminderSentAt = sentAt;
+      await patchCloudNode(`bookings/${id}`, { reminderSent: true, reminderSentAt: sentAt });
       renderAdminPanel();
 
       window.open(waUrl, "_blank");
@@ -1813,12 +1977,13 @@
       if (!name) return showToast("Informe seu nome para agendar.");
       if (phone.replace(/\D/g, "").length < 10) return showToast("Informe um WhatsApp válido com DDD.");
 
+      // Sincroniza imediatamente antes de confirmar para validar disponibilidade em tempo real
       await pullFromCloud(false);
       if (!isRangeAvailable(selectedDate, selectedTime, duration, selectedBarber)) {
         selectedTime = "";
         renderTimesGrid();
         updateSummary();
-        return showToast("Ops! Esse horário ou o bloco seguinte acabou de ser ocupado. Escolha outro.");
+        return showToast("Ops! Esse horário acabou de ser ocupado por outro cliente. Escolha outro.");
       }
 
       let isRedeeming = false;
@@ -1838,9 +2003,10 @@
       const total = isRedeeming ? 0 : chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
       const cancelCode = generateCancelCode();
       const endTime = minutesToTime(timeToMinutes(selectedTime) + duration);
+      const uniqueId = `bk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
       const booking = {
-        id: "bk_" + Date.now(),
+        id: uniqueId,
         clientName: name,
         clientPhone: phone,
         notes: isRedeeming ? (`[PRÊMIO FIDELIDADE] ${notes}`).trim() : notes,
@@ -1861,7 +2027,9 @@
 
       state.bookings.push(booking);
       registerOwnedBooking(booking.id, cancelCode);
-      await pushToCloud();
+
+      // Gravação granular: escreve apenas este nó bookings/{uniqueId}
+      await putCloudNode(`bookings/${booking.id}`, booking);
 
       const pushTitle = isRedeeming
         ? `Resgate Fidelidade: ${booking.clientName}`
@@ -1899,20 +2067,14 @@
         <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${isRedeeming ? "R$ 0,00 (Fidelidade)" : formatCurrency(booking.total)}</span></div>
       `;
       document.getElementById("btn-whatsapp-confirm").href = waUrl;
+      document.getElementById("btn-google-calendar").href = buildGoogleCalendarUrl(booking);
+      document.getElementById("btn-download-ics").onclick = () => downloadBookingICS(booking.id);
 
       redeemLoyaltyActive = false;
       document.getElementById("redeem-active-banner").classList.add("hidden");
       selectedTime = "";
       refreshUI();
-
-      if (shopPhone && shopPhone.length >= 12) {
-        showToast("Agendado! Abrindo seu WhatsApp...");
-        setTimeout(() => {
-          window.location.href = waUrl;
-        }, 450);
-      } else {
-        openModal("modal-success");
-      }
+      openModal("modal-success");
     }
 
     // =========================================================================
@@ -2056,10 +2218,18 @@
 
         let actionHtml = "";
         if (b.status === "confirmed") {
+          const calendarBtn = `
+            <button onclick="downloadBookingICS('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="bell-plus" class="w-3.5 h-3.5"></i>
+              <span>Salvar Lembrete na Agenda (.ics)</span>
+            </button>
+          `;
+
           if (!cancelCheck.allowed) {
             actionHtml = `
               <div class="space-y-1.5">
-                <p class="text-[11px] text-amber-400/90 text-center">Cancelamento pelo app bloqueado (antecedência mínima de ${cancelCheck.minHours}h).</p>
+                ${calendarBtn}
+                <p class="text-[11px] text-amber-400/90 text-center pt-1">Cancelamento pelo app bloqueado (antecedência mínima de ${cancelCheck.minHours}h).</p>
                 <a href="https://wa.me/${shopPhone}?text=${waCancelText}" target="_blank" rel="noopener" class="w-full py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                   <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
                   <span>Falar no WhatsApp para Cancelar</span>
@@ -2068,16 +2238,22 @@
             `;
           } else if (ownedHere) {
             actionHtml = `
-              <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
-                Cancelar Meu Horário
-              </button>
+              <div class="space-y-1.5">
+                ${calendarBtn}
+                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition">
+                  Cancelar Meu Horário
+                </button>
+              </div>
             `;
           } else {
             actionHtml = `
-              <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>Cancelar com Código de Segurança</span>
-              </button>
+              <div class="space-y-1.5">
+                ${calendarBtn}
+                <button onclick="requestClientCancel('${b.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+                  <span>Cancelar com Código de Segurança</span>
+                </button>
+              </div>
             `;
           }
         }
@@ -2149,7 +2325,7 @@
       if (idx !== -1) {
         const cancelled = state.bookings[idx];
         state.bookings[idx].status = "cancelled";
-        await pushToCloud();
+        await patchCloudNode(`bookings/${id}`, { status: "cancelled" });
         sendNtfyPush(
           `Cancelamento: ${cancelled.clientName}`,
           `Horário de ${formatDateBR(cancelled.date)} às ${cancelled.time} foi cancelado e voltou a ficar livre.`
@@ -2392,9 +2568,10 @@
     async function completeWithPayment(method) {
       const idx = state.bookings.findIndex(b => b.id === completingBookingId);
       if (idx !== -1) {
+        const targetId = state.bookings[idx].id;
         state.bookings[idx].status = "completed";
         state.bookings[idx].paymentMethod = method;
-        await pushToCloud();
+        await patchCloudNode(`bookings/${targetId}`, { status: "completed", paymentMethod: method });
         refreshUI();
         showToast(`Atendimento concluído (${method})!`);
       }
@@ -2404,7 +2581,7 @@
     async function deleteBooking(id) {
       if (!confirm("Remover permanentemente este registro?")) return;
       state.bookings = state.bookings.filter(b => b.id !== id);
-      await pushToCloud();
+      await deleteCloudNode(`bookings/${id}`);
       refreshUI();
       showToast("Registro removido.");
     }
@@ -2429,9 +2606,10 @@
       const service = state.services.find(s => s.id === serviceId);
       const duration = Math.max(30, Number(service.duration || 30));
       const cancelCode = generateCancelCode();
+      const uniqueId = `bk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-      state.bookings.push({
-        id: "bk_" + Date.now(),
+      const booking = {
+        id: uniqueId,
         clientName: name,
         clientPhone: phone,
         notes: "Encaixe de balcão",
@@ -2448,9 +2626,10 @@
         status: "confirmed",
         paymentMethod: "",
         createdAt: new Date().toISOString()
-      });
+      };
 
-      await pushToCloud();
+      state.bookings.push(booking);
+      await putCloudNode(`bookings/${booking.id}`, booking);
       closeModal("modal-quick");
       refreshUI();
       showToast("Encaixe salvo na agenda!");
@@ -2470,9 +2649,10 @@
       const duration = Number(document.getElementById("block-duration").value || 30);
       const reason = document.getElementById("block-reason").value.trim() || "Horário Bloqueado";
       const barber = state.barbers.find(b => b.id === barberId);
+      const uniqueId = `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-      state.bookings.push({
-        id: "blk_" + Date.now(),
+      const blockEntry = {
+        id: uniqueId,
         isBlock: true,
         clientName: reason,
         barberId: barber.id,
@@ -2483,16 +2663,17 @@
         date,
         time,
         status: "confirmed"
-      });
+      };
 
-      await pushToCloud();
+      state.bookings.push(blockEntry);
+      await putCloudNode(`bookings/${blockEntry.id}`, blockEntry);
       closeModal("modal-block");
       refreshUI();
       showToast("Horário bloqueado.");
     }
 
     // =========================================================================
-    // CONFIGURAÇÕES DO SISTEMA (INCLUINDO EXPEDIENTE, ALMOÇO E FOLGAS)
+    // CONFIGURAÇÕES DO SISTEMA (GRAVAÇÃO GRANULAR EM SETTINGS / SERVICES / BARBERS)
     // =========================================================================
     function renderOpenDaysToggles() {
       const container = document.getElementById("cfg-open-days");
@@ -2574,7 +2755,12 @@
       document.getElementById("cfg-whatsapp").value = state.settings.whatsapp;
       state.settings.address = document.getElementById("cfg-address").value.trim();
       state.settings.pin = document.getElementById("cfg-pin").value.trim() || "1234";
-      await pushToCloud();
+      await patchCloudNode("settings", {
+        name: state.settings.name,
+        whatsapp: state.settings.whatsapp,
+        address: state.settings.address,
+        pin: state.settings.pin
+      });
       refreshUI();
       showToast("Configurações salvas e sincronizadas!");
     }
@@ -2607,7 +2793,15 @@
       }
       selectedTime = "";
 
-      await pushToCloud();
+      await patchCloudNode("settings", {
+        openDays: state.settings.openDays,
+        workStart,
+        workEnd,
+        lunchEnabled,
+        lunchStart,
+        lunchEnd,
+        cancelMinHours
+      });
       refreshUI();
       showToast("Expediente, almoço e regras de cancelamento salvos!");
     }
@@ -2616,7 +2810,11 @@
       state.settings.loyaltyEnabled = document.getElementById("cfg-loyalty-enabled").checked;
       state.settings.loyaltyTarget = Math.max(2, Number(document.getElementById("cfg-loyalty-target").value || 10));
       state.settings.loyaltyReward = document.getElementById("cfg-loyalty-reward").value.trim() || "1 Corte Grátis";
-      await pushToCloud();
+      await patchCloudNode("settings", {
+        loyaltyEnabled: state.settings.loyaltyEnabled,
+        loyaltyTarget: state.settings.loyaltyTarget,
+        loyaltyReward: state.settings.loyaltyReward
+      });
       refreshUI();
       showToast("Regras do Cartão Fidelidade salvas!");
     }
@@ -2624,7 +2822,10 @@
     async function saveReactivationSettings() {
       state.settings.reactivationDays = Math.max(7, Number(document.getElementById("cfg-reactivation-days").value || 20));
       state.settings.reactivationTemplate = document.getElementById("cfg-reactivation-template").value.trim() || DEFAULT_REACTIVATION_TEMPLATE;
-      await pushToCloud();
+      await patchCloudNode("settings", {
+        reactivationDays: state.settings.reactivationDays,
+        reactivationTemplate: state.settings.reactivationTemplate
+      });
       refreshUI();
       showToast("Configurações de Hora de Voltar salvas!");
     }
@@ -2632,7 +2833,10 @@
     async function saveReminderSettings() {
       state.settings.reminderTemplate = document.getElementById("cfg-reminder-template").value.trim() || DEFAULT_REMINDER_TEMPLATE;
       state.settings.reminderMinutes = Number(document.getElementById("cfg-reminder-minutes").value || 30);
-      await pushToCloud();
+      await patchCloudNode("settings", {
+        reminderTemplate: state.settings.reminderTemplate,
+        reminderMinutes: state.settings.reminderMinutes
+      });
       showToast("Modelo de mensagem de aviso salvo!");
     }
 
@@ -2640,7 +2844,7 @@
       const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       document.getElementById("cfg-ntfy-topic").value = topic;
       state.settings.ntfyTopic = topic;
-      await pushToCloud();
+      await patchCloudNode("settings", { ntfyTopic: topic });
       showToast(topic ? `Canal "${topic}" salvo e sincronizado!` : "Notificações ntfy desativadas.");
     }
 
@@ -2700,7 +2904,7 @@
       } else {
         state.barbers[idx].offDays = [...current, dayIdx].sort((a, b) => a - b);
       }
-      await pushToCloud();
+      await putCloudNode("barbers", state.barbers);
       renderSettingsLists();
       refreshUI();
       showToast("Dias de folga atualizados!");
@@ -2716,7 +2920,7 @@
       document.getElementById("new-srv-name").value = "";
       document.getElementById("new-srv-price").value = "";
       document.getElementById("new-srv-dur").value = "";
-      await pushToCloud();
+      await putCloudNode("services", state.services);
       renderSettingsLists();
       refreshUI();
       showToast("Serviço adicionado!");
@@ -2727,7 +2931,7 @@
       state.services = state.services.filter(s => s.id !== id);
       selectedServices = selectedServices.filter(s => s !== id);
       if (!selectedServices.length) selectedServices = [state.services[0].id];
-      await pushToCloud();
+      await putCloudNode("services", state.services);
       renderSettingsLists();
       refreshUI();
     }
@@ -2740,7 +2944,7 @@
       state.barbers.push({ id: "b_" + Date.now(), name, role, offDays: [] });
       document.getElementById("new-brb-name").value = "";
       document.getElementById("new-brb-role").value = "";
-      await pushToCloud();
+      await putCloudNode("barbers", state.barbers);
       renderSettingsLists();
       refreshUI();
       showToast("Barbeiro adicionado!");
@@ -2749,7 +2953,7 @@
     async function removeBarber(id) {
       if (state.barbers.length <= 1) return showToast("Mantenha pelo menos 1 barbeiro.");
       state.barbers = state.barbers.filter(b => b.id !== id);
-      await pushToCloud();
+      await putCloudNode("barbers", state.barbers);
       renderSettingsLists();
       refreshUI();
     }
@@ -2757,7 +2961,7 @@
     async function updateFirebaseUrl() {
       const raw = document.getElementById("cfg-firebase-url").value.trim();
       state.settings.firebaseUrl = raw || DEFAULT_FIREBASE_URL;
-      await pushToCloud();
+      await patchCloudNode("settings", { firebaseUrl: state.settings.firebaseUrl });
       await pullFromCloud(true);
       showToast("Sincronização atualizada!");
     }
