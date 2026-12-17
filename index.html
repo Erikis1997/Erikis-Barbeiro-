@@ -610,8 +610,8 @@
         <button onclick="closeModal('modal-settings')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Abas Internas -->
-      <div class="flex gap-2 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
+      <!-- Abas Internas (Deslizável no celular, quebra em 2 linhas no computador) -->
+      <div class="flex gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
         <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 shrink-0">Barbearia & PIN</button>
         <button onclick="switchSettingsTab('agenda')" id="stab-agenda" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Agenda & Expediente</button>
         <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Cartão Fidelidade</button>
@@ -1489,7 +1489,6 @@
       return `${url}erikis_barbeiro${cleanSub}.json`;
     }
 
-    // Grava apenas o nó alterado via PATCH (nunca sobrescreve outros agendamentos)
     async function patchCloudNode(subPath, payload) {
       saveLocalOnly();
       const endpoint = getBaseNodeUrl(subPath);
@@ -1506,7 +1505,6 @@
       }
     }
 
-    // Grava/substitui um nó específico (ex: settings, services, barbers ou bookings/{id})
     async function putCloudNode(subPath, payload) {
       saveLocalOnly();
       const endpoint = getBaseNodeUrl(subPath);
@@ -1523,7 +1521,6 @@
       }
     }
 
-    // Remove apenas um agendamento específico via DELETE
     async function deleteCloudNode(subPath) {
       saveLocalOnly();
       const endpoint = getBaseNodeUrl(subPath);
@@ -1590,7 +1587,6 @@
             refreshUI();
           }
 
-          // Migra automaticamente formato antigo (Array) para mapa por ID (bookings/{id}) sem perda
           if (wasLegacyArray && normalizedBookings.length > 0) {
             const bookingsMap = {};
             normalizedBookings.forEach(b => { bookingsMap[b.id] = b; });
@@ -1977,7 +1973,6 @@
       if (!name) return showToast("Informe seu nome para agendar.");
       if (phone.replace(/\D/g, "").length < 10) return showToast("Informe um WhatsApp válido com DDD.");
 
-      // Sincroniza imediatamente antes de confirmar para validar disponibilidade em tempo real
       await pullFromCloud(false);
       if (!isRangeAvailable(selectedDate, selectedTime, duration, selectedBarber)) {
         selectedTime = "";
@@ -2028,7 +2023,6 @@
       state.bookings.push(booking);
       registerOwnedBooking(booking.id, cancelCode);
 
-      // Gravação granular: escreve apenas este nó bookings/{uniqueId}
       await putCloudNode(`bookings/${booking.id}`, booking);
 
       const pushTitle = isRedeeming
@@ -2673,7 +2667,7 @@
     }
 
     // =========================================================================
-    // CONFIGURAÇÕES DO SISTEMA (GRAVAÇÃO GRANULAR EM SETTINGS / SERVICES / BARBERS)
+    // CONFIGURAÇÕES DO SISTEMA
     // =========================================================================
     function renderOpenDaysToggles() {
       const container = document.getElementById("cfg-open-days");
