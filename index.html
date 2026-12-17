@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Erikis Barbeiro" />
-  <link id="dynamic-manifest" rel="manifest" />
-  <link id="apple-icon" rel="apple-touch-icon" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2977,8 +2977,8 @@
         background_color: "#09090b",
         theme_color: "#f59e0b",
         icons: [
-          { src: "https://cdn-icons-png.flaticon.com/512/3755/3755342.png", sizes: "192x192", type: "image/png" },
-          { src: "https://cdn-icons-png.flaticon.com/512/3755/3755342.png", sizes: "512x512", type: "image/png" }
+          { src: "./icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "./icon-512.png", sizes: "512x512", type: "image/png" }
         ]
       };
       const a1 = document.createElement("a");
@@ -2994,7 +2994,7 @@
     }
 
     // =========================================================================
-    // NAVEGAÇÃO ENTRE ABAS, MODAIS E PWA DINÂMICO
+    // NAVEGAÇÃO ENTRE ABAS, MODAIS E REGISTRO DO SERVICE WORKER (PWA REAL)
     // =========================================================================
     function switchTab(tab) {
       ["agendar", "meus", "admin"].forEach(t => {
@@ -3025,24 +3025,9 @@
     }
 
     function setupDynamicPwa() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#09090b"/><circle cx="256" cy="256" r="200" fill="none" stroke="#f59e0b" stroke-width="18"/><text x="256" y="295" font-family="serif" font-size="180" font-weight="bold" fill="#f59e0b" text-anchor="middle">EB</text></svg>`;
-      const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
-      document.getElementById("apple-icon").href = iconUrl;
-
-      const manifest = {
-        name: "Erikis Barbeiro",
-        short_name: "Erikis Barbeiro",
-        start_url: window.location.href,
-        display: "standalone",
-        background_color: "#09090b",
-        theme_color: "#09090b",
-        icons: [
-          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
-          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      document.getElementById("dynamic-manifest").href = URL.createObjectURL(manifestBlob);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
 
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
