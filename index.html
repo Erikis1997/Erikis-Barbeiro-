@@ -1060,8 +1060,8 @@
 
     function getSelectedTotalDuration() {
       const chosen = state.services.filter(s => selectedServices.includes(s.id));
-      const sum = chosen.reduce((acc, s) => acc + Number(s.duration || 30), 0);
-      return Math.max(30, sum);
+      const sum = chosen.reduce((acc, s) => acc + Number(s.duration || 0), 0);
+      return sum > 0 ? sum : 30;
     }
 
     function getBookingDuration(booking) {
@@ -1131,7 +1131,7 @@
       if (!isBarberAvailableOnDate(barberId, date)) return false;
 
       const startMin = timeToMinutes(startTime);
-      const endMin = startMin + Math.max(30, Number(durationMinutes || 30));
+      const endMin = startMin + Math.max(1, Number(durationMinutes || 30));
       const workStart = timeToMinutes(state.settings.workStart || "09:00");
       const workEnd = timeToMinutes(state.settings.workEnd || "20:00");
 
@@ -2598,7 +2598,7 @@
 
       const barber = state.barbers.find(b => b.id === barberId);
       const service = state.services.find(s => s.id === serviceId);
-      const duration = Math.max(30, Number(service.duration || 30));
+      const duration = Math.max(1, Number(service.duration || 30));
       const cancelCode = generateCancelCode();
       const uniqueId = `bk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
