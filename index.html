@@ -323,7 +323,7 @@
               Conectado em Tempo Real
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes, reativação de clientes e caixa diário.</p>
+          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes, reativação, fidelidade e caixa diário.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openQuickBookingModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -358,8 +358,8 @@
         </div>
       </div>
 
-      <!-- Sub-navegação do Painel: Agenda do Dia vs Hora de Voltar (Reativação) -->
-      <div class="flex items-center gap-2 border-b border-zinc-800 pb-3">
+      <!-- Sub-navegação do Painel: Agenda do Dia | Hora de Voltar | Fidelidade -->
+      <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
         <button onclick="switchAdminSubTab('agenda')" id="admtab-agenda" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
           <span>Agenda do Dia</span>
@@ -368,6 +368,11 @@
           <i data-lucide="user-check" class="w-4 h-4 text-rose-400"></i>
           <span>Hora de Voltar</span>
           <span id="admin-reactivate-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">0</span>
+        </button>
+        <button onclick="switchAdminSubTab('fidelidade')" id="admtab-fidelidade" class="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
+          <span>Fidelidade</span>
+          <span id="admin-loyalty-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">0</span>
         </button>
       </div>
 
@@ -408,6 +413,53 @@
         </div>
 
         <div id="reactivation-clients-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Sub-visão 3: Detalhamento do Cartão Fidelidade -->
+      <div id="admin-subview-fidelidade" class="hidden space-y-4">
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
+              CLIENTES NO CARTÃO FIDELIDADE
+            </h3>
+            <p class="text-xs text-zinc-400 mt-1">
+              Acompanhe a pontuação, os prêmios já resgatados e quem está perto de completar o cartão.
+            </p>
+          </div>
+          <button onclick="openSettingsModal(); switchSettingsTab('fidelidade');" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-amber-400 shrink-0 self-start sm:self-center">
+            Configurar Regras
+          </button>
+        </div>
+
+        <!-- Mini KPIs de Fidelidade -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5">
+            <span class="text-[11px] text-zinc-400 block">Clientes Pontuando</span>
+            <p id="loyalty-kpi-clients" class="text-lg sm:text-xl font-bold text-white mt-0.5">0</p>
+          </div>
+          <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5">
+            <span class="text-[11px] text-zinc-400 block">Prêmio Pronto</span>
+            <p id="loyalty-kpi-ready" class="text-lg sm:text-xl font-bold text-amber-400 mt-0.5">0</p>
+          </div>
+          <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5">
+            <span class="text-[11px] text-zinc-400 block">Total Resgatados</span>
+            <p id="loyalty-kpi-redeemed" class="text-lg sm:text-xl font-bold text-emerald-400 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Busca e Filtro -->
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-2.5">
+          <input id="admin-loyalty-search" type="text" placeholder="Buscar por nome ou WhatsApp..." oninput="renderAdminLoyaltyList()" class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none" />
+          <select id="admin-loyalty-filter" onchange="renderAdminLoyaltyList()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
+            <option value="all">Todos com pontuação</option>
+            <option value="ready">Prêmio pronto para resgate</option>
+            <option value="progress">Em progresso</option>
+          </select>
+        </div>
+
+        <!-- Lista de Clientes -->
+        <div id="admin-loyalty-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
     </section>
   </main>
@@ -2360,18 +2412,140 @@
       adminSubTab = sub;
       document.getElementById("admin-subview-agenda").classList.toggle("hidden", sub !== "agenda");
       document.getElementById("admin-subview-reativacao").classList.toggle("hidden", sub !== "reativacao");
+      document.getElementById("admin-subview-fidelidade").classList.toggle("hidden", sub !== "fidelidade");
 
-      const btnAgenda = document.getElementById("admtab-agenda");
-      const btnReat = document.getElementById("admtab-reativacao");
+      const activeCls = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
+      const idleCls = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
 
-      if (sub === "agenda") {
-        btnAgenda.className = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
-        btnReat.className = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
-      } else {
-        btnAgenda.className = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
-        btnReat.className = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
-        renderReactivationList();
+      document.getElementById("admtab-agenda").className = sub === "agenda" ? activeCls : idleCls;
+      document.getElementById("admtab-reativacao").className = sub === "reativacao" ? activeCls : idleCls;
+      document.getElementById("admtab-fidelidade").className = sub === "fidelidade" ? activeCls : idleCls;
+
+      if (sub === "reativacao") renderReactivationList();
+      if (sub === "fidelidade") renderAdminLoyaltyList();
+      lucide.createIcons();
+    }
+
+    function getAllClientsLoyaltySummary() {
+      const byPhone = {};
+
+      state.bookings.forEach(b => {
+        if (b.isBlock) return;
+        const clean = String(b.clientPhone || "").replace(/\D/g, "");
+        if (clean.length < 10) return;
+
+        if (!byPhone[clean]) {
+          byPhone[clean] = {
+            cleanPhone: clean,
+            displayPhone: b.clientPhone,
+            clientName: b.clientName || "Cliente",
+            lastCompletedDate: ""
+          };
+        }
+        if (b.clientName) {
+          byPhone[clean].clientName = b.clientName;
+          byPhone[clean].displayPhone = b.clientPhone;
+        }
+        if (b.status === "completed" && b.date > byPhone[clean].lastCompletedDate) {
+          byPhone[clean].lastCompletedDate = b.date;
+        }
+      });
+
+      const list = Object.values(byPhone).map(entry => {
+        const stats = getClientLoyaltyStats(entry.displayPhone);
+        return { ...entry, ...stats };
+      }).filter(item => item.totalCompleted > 0 || item.redeemedCount > 0);
+
+      return list.sort((a, b) => {
+        if (a.hasReward !== b.hasReward) return a.hasReward ? -1 : 1;
+        if (b.currentStamps !== a.currentStamps) return b.currentStamps - a.currentStamps;
+        return b.totalCompleted - a.totalCompleted;
+      });
+    }
+
+    function renderAdminLoyaltyList() {
+      const container = document.getElementById("admin-loyalty-list");
+      const allClients = getAllClientsLoyaltySummary();
+
+      const badge = document.getElementById("admin-loyalty-count");
+      if (badge) badge.textContent = allClients.length;
+
+      document.getElementById("loyalty-kpi-clients").textContent = allClients.length;
+      document.getElementById("loyalty-kpi-ready").textContent = allClients.filter(c => c.hasReward).length;
+      document.getElementById("loyalty-kpi-redeemed").textContent = allClients.reduce((acc, c) => acc + c.redeemedCount, 0);
+
+      const search = (document.getElementById("admin-loyalty-search")?.value || "").trim().toLowerCase();
+      const filter = document.getElementById("admin-loyalty-filter")?.value || "all";
+
+      const filtered = allClients.filter(c => {
+        const matchSearch = !search ||
+          c.clientName.toLowerCase().includes(search) ||
+          c.displayPhone.toLowerCase().includes(search) ||
+          c.cleanPhone.includes(search.replace(/\D/g, ""));
+        const matchFilter =
+          filter === "all" ||
+          (filter === "ready" && c.hasReward) ||
+          (filter === "progress" && !c.hasReward);
+        return matchSearch && matchFilter;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="col-span-full bg-surface border border-zinc-800 rounded-2xl p-8 text-center text-zinc-500 text-sm">
+            Nenhum cliente encontrado com pontuação neste filtro.
+          </div>
+        `;
+        return;
       }
+
+      container.innerHTML = filtered.map(c => {
+        const pct = Math.min(100, Math.round((c.currentStamps / c.target) * 100));
+        const waPhone = normalizeBrazilPhone(c.displayPhone);
+        const waMsg = encodeURIComponent(
+          c.hasReward
+            ? `Olá, ${c.clientName}! 🎉 Você completou seu Cartão Fidelidade (${c.target}/${c.target}) na ${state.settings.name} e já pode resgatar seu prêmio: *${state.settings.loyaltyReward}*!`
+            : `Olá, ${c.clientName}! ⭐ Passando para avisar que você já tem *${c.currentStamps} de ${c.target} carimbos* no Cartão Fidelidade da ${state.settings.name}. Faltam apenas ${c.target - c.currentStamps} para ganhar ${state.settings.loyaltyReward}!`
+        );
+
+        return `
+          <div class="bg-surface border ${c.hasReward ? 'border-amber-400/70' : 'border-zinc-800'} rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-bold text-white text-sm">${c.clientName}</p>
+                <p class="text-xs text-zinc-400">${c.displayPhone}</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.hasReward ? 'bg-amber-500 text-zinc-950' : 'bg-amber-500/15 text-amber-300'}">
+                ${c.hasReward ? 'Prêmio Pronto!' : `${c.currentStamps}/${c.target} carimbos`}
+              </span>
+            </div>
+
+            <!-- Barra de Progresso -->
+            <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
+              <div class="h-full ${c.hasReward ? 'bg-amber-400' : 'bg-gradient-to-r from-amber-600 to-amber-400'}" style="width: ${pct}%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center bg-zinc-950 border border-zinc-800/80 rounded-xl p-2 text-[11px]">
+              <div>
+                <span class="text-zinc-500 block">Concluídos</span>
+                <strong class="text-white">${c.totalCompleted}</strong>
+              </div>
+              <div>
+                <span class="text-zinc-500 block">Resgatados</span>
+                <strong class="text-emerald-400">${c.redeemedCount}</strong>
+              </div>
+              <div>
+                <span class="text-zinc-500 block">Último corte</span>
+                <strong class="text-zinc-300">${c.lastCompletedDate ? formatDateBR(c.lastCompletedDate) : '—'}</strong>
+              </div>
+            </div>
+
+            <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="w-full py-2 px-3 rounded-xl ${c.hasReward ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950' : 'bg-zinc-800 hover:bg-zinc-700 text-emerald-400 border border-zinc-700'} font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span>${c.hasReward ? 'Avisar Prêmio no WhatsApp' : 'Enviar Progresso no WhatsApp'}</span>
+            </a>
+          </div>
+        `;
+      }).join("");
       lucide.createIcons();
     }
 
@@ -2443,6 +2617,12 @@
       updateReactivationBadges();
       if (adminSubTab === "reativacao") {
         renderReactivationList();
+      }
+      if (adminSubTab === "fidelidade") {
+        renderAdminLoyaltyList();
+      } else {
+        const lBadge = document.getElementById("admin-loyalty-count");
+        if (lBadge) lBadge.textContent = getAllClientsLoyaltySummary().length;
       }
 
       const filterDate = document.getElementById("admin-filter-date").value || getTodayISO();
