@@ -323,7 +323,7 @@
               Conectado em Tempo Real
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes, reativação, fidelidade e caixa diário.</p>
+          <p class="text-xs text-zinc-400 mt-1">Gerencie horários, lembretes, reativação, fidelidade, clientes e caixa diário.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="openQuickBookingModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
@@ -358,7 +358,7 @@
         </div>
       </div>
 
-      <!-- Sub-navegação do Painel: Agenda do Dia | Hora de Voltar | Fidelidade -->
+      <!-- Sub-navegação do Painel: Agenda do Dia | Hora de Voltar | Fidelidade | Clientes -->
       <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
         <button onclick="switchAdminSubTab('agenda')" id="admtab-agenda" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -373,6 +373,11 @@
           <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
           <span>Fidelidade</span>
           <span id="admin-loyalty-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">0</span>
+        </button>
+        <button onclick="switchAdminSubTab('clientes')" id="admtab-clientes" class="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+          <span>Clientes</span>
+          <span id="admin-clients-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300">0</span>
         </button>
       </div>
 
@@ -458,8 +463,35 @@
           </select>
         </div>
 
-        <!-- Lista de Clientes -->
+        <!-- Lista de Clientes Fidelidade -->
         <div id="admin-loyalty-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Sub-visão 4: Cadastro de Clientes -->
+      <div id="admin-subview-clientes" class="hidden space-y-4">
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+              CADASTRO DE CLIENTES
+            </h3>
+            <p class="text-xs text-zinc-400 mt-1">
+              Cadastre clientes manualmente ou gerencie os dados salvos automaticamente pelos agendamentos.
+            </p>
+          </div>
+          <button onclick="openClientModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 shrink-0 self-start sm:self-center transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Novo Cliente</span>
+          </button>
+        </div>
+
+        <!-- Busca -->
+        <div class="bg-surface border border-zinc-800 rounded-2xl p-4">
+          <input id="admin-clients-search" type="text" placeholder="Buscar cliente por nome, WhatsApp ou observação..." oninput="renderAdminClientsList()" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none" />
+        </div>
+
+        <!-- Lista de Clientes -->
+        <div id="admin-clients-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
     </section>
   </main>
@@ -652,6 +684,38 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CADASTRAR / EDITAR CLIENTE ==================== -->
+  <div id="modal-client" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-4 animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-client-title" class="font-display text-lg font-bold text-amber-400">NOVO CLIENTE</h3>
+        <button onclick="closeModal('modal-client')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <input id="cli-edit-id" type="hidden" />
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Nome Completo *</label>
+          <input id="cli-name" type="text" placeholder="Ex: João Silva" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">WhatsApp *</label>
+          <input id="cli-phone" type="tel" maxlength="15" oninput="maskPhone(this)" placeholder="(00) 00000-0000" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Data de Nascimento (opcional)</label>
+          <input id="cli-birth" type="date" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Preferências / Observações (opcional)</label>
+          <textarea id="cli-notes" rows="2" placeholder="Ex: Degradê na zero, gosta da barba desenhada..." class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none"></textarea>
+        </div>
+      </div>
+      <button onclick="saveClientRecord()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+        Salvar Cliente
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CONFIGURAÇÕES DO SISTEMA ==================== -->
   <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-2xl w-full p-6 my-8 space-y-5 animate-fade">
@@ -829,7 +893,7 @@
         <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800">
           <input id="new-srv-name" type="text" placeholder="Nome do serviço" class="col-span-3 sm:col-span-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
           <input id="new-srv-price" type="number" placeholder="Preço (R$)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="new-srv-dur" type="number" step="15" placeholder="Minutos (30 ou 60)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="new-srv-dur" type="number" step="5" placeholder="Minutos (ex: 20, 30)" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
         </div>
         <button onclick="addService()" class="w-full py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs">+ Adicionar Serviço</button>
       </div>
@@ -984,7 +1048,8 @@
         { id: "b3", name: "Rafael", role: "Clássico & Barboterapia", offDays: [] }
       ],
       bookings: [],
-      reactivationLog: {}
+      reactivationLog: {},
+      clients: {}
     };
 
     let state = loadLocalState();
@@ -1522,7 +1587,8 @@
             services: parsed.services && parsed.services.length ? parsed.services : DEFAULT_STATE.services,
             barbers,
             bookings: normalizeBookingsCollection(parsed.bookings),
-            reactivationLog: parsed.reactivationLog && typeof parsed.reactivationLog === "object" ? parsed.reactivationLog : {}
+            reactivationLog: parsed.reactivationLog && typeof parsed.reactivationLog === "object" ? parsed.reactivationLog : {},
+            clients: parsed.clients && typeof parsed.clients === "object" ? parsed.clients : {}
           };
         }
       } catch (e) {}
@@ -1595,7 +1661,8 @@
         services: state.services,
         barbers: state.barbers,
         bookings: bookingsMap,
-        reactivationLog: state.reactivationLog || {}
+        reactivationLog: state.reactivationLog || {},
+        clients: state.clients || {}
       });
     }
 
@@ -1630,7 +1697,8 @@
             services: Array.isArray(cloudData.services) && cloudData.services.length ? cloudData.services : state.services,
             barbers,
             bookings: normalizedBookings,
-            reactivationLog: cloudData.reactivationLog && typeof cloudData.reactivationLog === "object" ? cloudData.reactivationLog : (state.reactivationLog || {})
+            reactivationLog: cloudData.reactivationLog && typeof cloudData.reactivationLog === "object" ? cloudData.reactivationLog : (state.reactivationLog || {}),
+            clients: cloudData.clients && typeof cloudData.clients === "object" ? cloudData.clients : (state.clients || {})
           };
 
           if (JSON.stringify(merged) !== JSON.stringify(state)) {
@@ -2077,6 +2145,23 @@
 
       await putCloudNode(`bookings/${booking.id}`, booking);
 
+      // Cadastro automático do cliente no Painel Administrativo
+      const cleanPhone = phone.replace(/\D/g, "");
+      if (cleanPhone.length >= 10) {
+        if (!state.clients) state.clients = {};
+        if (!state.clients[cleanPhone]) {
+          state.clients[cleanPhone] = {
+            id: cleanPhone,
+            name,
+            phone,
+            birthDate: "",
+            notes: "",
+            updatedAt: new Date().toISOString()
+          };
+          await putCloudNode(`clients/${cleanPhone}`, state.clients[cleanPhone]);
+        }
+      }
+
       const pushTitle = isRedeeming
         ? `Resgate Fidelidade: ${booking.clientName}`
         : `Novo Agendamento: ${booking.clientName}`;
@@ -2413,6 +2498,7 @@
       document.getElementById("admin-subview-agenda").classList.toggle("hidden", sub !== "agenda");
       document.getElementById("admin-subview-reativacao").classList.toggle("hidden", sub !== "reativacao");
       document.getElementById("admin-subview-fidelidade").classList.toggle("hidden", sub !== "fidelidade");
+      document.getElementById("admin-subview-clientes").classList.toggle("hidden", sub !== "clientes");
 
       const activeCls = "px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition";
       const idleCls = "px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition";
@@ -2420,12 +2506,127 @@
       document.getElementById("admtab-agenda").className = sub === "agenda" ? activeCls : idleCls;
       document.getElementById("admtab-reativacao").className = sub === "reativacao" ? activeCls : idleCls;
       document.getElementById("admtab-fidelidade").className = sub === "fidelidade" ? activeCls : idleCls;
+      document.getElementById("admtab-clientes").className = sub === "clientes" ? activeCls : idleCls;
 
       if (sub === "reativacao") renderReactivationList();
       if (sub === "fidelidade") renderAdminLoyaltyList();
+      if (sub === "clientes") renderAdminClientsList();
       lucide.createIcons();
     }
 
+    // --- Cadastro de Clientes (Firebase: erikis_barbeiro/clients/{cleanPhone}) ---
+    function getClientsArray() {
+      if (!state.clients || typeof state.clients !== "object") state.clients = {};
+      return Object.values(state.clients)
+        .filter(c => c && c.phone)
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    }
+
+    function openClientModal(cleanPhone = "") {
+      const existing = cleanPhone && state.clients ? state.clients[cleanPhone] : null;
+      document.getElementById("modal-client-title").textContent = existing ? "EDITAR CLIENTE" : "NOVO CLIENTE";
+      document.getElementById("cli-edit-id").value = existing ? cleanPhone : "";
+      document.getElementById("cli-name").value = existing ? existing.name : "";
+      document.getElementById("cli-phone").value = existing ? existing.phone : "";
+      document.getElementById("cli-birth").value = existing ? (existing.birthDate || "") : "";
+      document.getElementById("cli-notes").value = existing ? (existing.notes || "") : "";
+      openModal("modal-client");
+    }
+
+    async function saveClientRecord() {
+      const oldId = document.getElementById("cli-edit-id").value.trim();
+      const name = document.getElementById("cli-name").value.trim();
+      const phone = document.getElementById("cli-phone").value.trim();
+      const birthDate = document.getElementById("cli-birth").value;
+      const notes = document.getElementById("cli-notes").value.trim();
+      const clean = phone.replace(/\D/g, "");
+
+      if (!name) return showToast("Informe o nome do cliente.");
+      if (clean.length < 10) return showToast("Informe um WhatsApp válido com DDD.");
+
+      if (!state.clients) state.clients = {};
+      if (oldId && oldId !== clean) {
+        delete state.clients[oldId];
+        await deleteCloudNode(`clients/${oldId}`);
+      }
+
+      const record = {
+        id: clean,
+        name,
+        phone,
+        birthDate,
+        notes,
+        updatedAt: new Date().toISOString()
+      };
+
+      state.clients[clean] = record;
+      await putCloudNode(`clients/${clean}`, record);
+      closeModal("modal-client");
+      renderAdminClientsList();
+      showToast(oldId ? "Cliente atualizado!" : "Cliente cadastrado com sucesso!");
+    }
+
+    async function deleteClientRecord(cleanPhone) {
+      if (!confirm("Remover este cliente do cadastro?")) return;
+      if (state.clients && state.clients[cleanPhone]) {
+        delete state.clients[cleanPhone];
+        await deleteCloudNode(`clients/${cleanPhone}`);
+        renderAdminClientsList();
+        showToast("Cliente removido.");
+      }
+    }
+
+    function renderAdminClientsList() {
+      const container = document.getElementById("admin-clients-list");
+      const all = getClientsArray();
+
+      const badge = document.getElementById("admin-clients-count");
+      if (badge) badge.textContent = all.length;
+
+      const search = (document.getElementById("admin-clients-search")?.value || "").trim().toLowerCase();
+      const filtered = all.filter(c => {
+        if (!search) return true;
+        return (c.name || "").toLowerCase().includes(search) ||
+               (c.phone || "").toLowerCase().includes(search) ||
+               (c.notes || "").toLowerCase().includes(search) ||
+               (c.id || "").includes(search.replace(/\D/g, ""));
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full bg-surface border border-zinc-800 rounded-2xl p-8 text-center text-zinc-500 text-sm">Nenhum cliente cadastrado ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const stats = getClientLoyaltyStats(c.phone);
+        const waPhone = normalizeBrazilPhone(c.phone);
+        return `
+          <div class="bg-surface border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-bold text-white text-sm">${c.name}</p>
+                <a href="https://wa.me/${waPhone}" target="_blank" class="text-xs text-emerald-400 hover:underline">${c.phone}</a>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300">
+                ⭐ ${stats.currentStamps}/${stats.target}
+              </span>
+            </div>
+            ${c.birthDate ? `<p class="text-[11px] text-zinc-400">Nascimento: <span class="text-zinc-200">${formatDateBR(c.birthDate)}</span></p>` : ''}
+            ${c.notes ? `<p class="text-xs text-zinc-300 italic bg-zinc-950 border border-zinc-800/80 rounded-xl px-3 py-2">"${c.notes}"</p>` : ''}
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="openClientModal('${c.id}')" class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">Editar</button>
+              <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">WhatsApp</a>
+              <button onclick="deleteClientRecord('${c.id}')" class="p-2 rounded-xl bg-zinc-800 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition" title="Excluir cliente">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    }
+
+    // --- Detalhamento do Cartão Fidelidade (Admin) ---
     function getAllClientsLoyaltySummary() {
       const byPhone = {};
 
@@ -2623,6 +2824,12 @@
       } else {
         const lBadge = document.getElementById("admin-loyalty-count");
         if (lBadge) lBadge.textContent = getAllClientsLoyaltySummary().length;
+      }
+      if (adminSubTab === "clientes") {
+        renderAdminClientsList();
+      } else {
+        const cBadge = document.getElementById("admin-clients-count");
+        if (cBadge) cBadge.textContent = getClientsArray().length;
       }
 
       const filterDate = document.getElementById("admin-filter-date").value || getTodayISO();
