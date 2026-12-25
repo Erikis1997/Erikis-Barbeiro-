@@ -45,6 +45,8 @@
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Gerador de QR Code PIX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     body {
@@ -276,6 +278,16 @@
               <span id="summary-total" class="text-2xl font-bold text-amber-400">R$ 0,00</span>
             </div>
 
+            <div class="border-t border-zinc-800 pt-3">
+              <label class="text-xs text-zinc-400 block mb-1.5">Forma de Pagamento</label>
+              <select id="client-payment-method" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                <option value="PIX">PIX (Gerar QR Code agora)</option>
+                <option value="Dinheiro">Dinheiro (Pagar na barbearia)</option>
+                <option value="Cartão">Cartão (Pagar na barbearia)</option>
+                <option value="Na Barbearia">Decidir na barbearia</option>
+              </select>
+            </div>
+
             <button onclick="confirmBooking()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
               <i data-lucide="check-circle-2" class="w-5 h-5"></i>
               <span>Confirmar Agendamento</span>
@@ -358,7 +370,7 @@
         </div>
       </div>
 
-      <!-- Sub-navegação do Painel: Agenda do Dia | Hora de Voltar | Fidelidade | Clientes -->
+      <!-- Sub-navegação do Painel -->
       <div class="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
         <button onclick="switchAdminSubTab('agenda')" id="admtab-agenda" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -383,7 +395,6 @@
 
       <!-- Sub-visão 1: Agenda do Dia -->
       <div id="admin-subview-agenda" class="space-y-4">
-        <!-- Filtros da Agenda -->
         <div class="bg-surface border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div class="flex flex-wrap items-center gap-2">
             <input id="admin-filter-date" type="date" onchange="renderAdminPanel()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none" />
@@ -396,7 +407,6 @@
           </button>
         </div>
 
-        <!-- Lista de Agendamentos do Dia -->
         <div id="admin-bookings-list" class="space-y-3"></div>
       </div>
 
@@ -437,7 +447,6 @@
           </button>
         </div>
 
-        <!-- Mini KPIs de Fidelidade -->
         <div class="grid grid-cols-3 gap-3">
           <div class="bg-surface border border-zinc-800 rounded-2xl p-3.5">
             <span class="text-[11px] text-zinc-400 block">Clientes Pontuando</span>
@@ -453,7 +462,6 @@
           </div>
         </div>
 
-        <!-- Busca e Filtro -->
         <div class="bg-surface border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-2.5">
           <input id="admin-loyalty-search" type="text" placeholder="Buscar por nome ou WhatsApp..." oninput="renderAdminLoyaltyList()" class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none" />
           <select id="admin-loyalty-filter" onchange="renderAdminLoyaltyList()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white outline-none">
@@ -463,7 +471,6 @@
           </select>
         </div>
 
-        <!-- Lista de Clientes Fidelidade -->
         <div id="admin-loyalty-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
 
@@ -485,12 +492,10 @@
           </button>
         </div>
 
-        <!-- Busca -->
         <div class="bg-surface border border-zinc-800 rounded-2xl p-4">
           <input id="admin-clients-search" type="text" placeholder="Buscar cliente por nome, WhatsApp ou observação..." oninput="renderAdminClientsList()" class="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white outline-none" />
         </div>
 
-        <!-- Lista de Clientes -->
         <div id="admin-clients-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </div>
     </section>
@@ -507,9 +512,9 @@
     </button>
   </div>
 
-  <!-- ==================== MODAL: CONFIRMAÇÃO DE AGENDAMENTO + AGENDA CLIENTE ==================== -->
-  <div id="modal-success" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 animate-fade">
+  <!-- ==================== MODAL: CONFIRMAÇÃO DE AGENDAMENTO + PIX QR CODE ==================== -->
+  <div id="modal-success" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 my-6 space-y-4 animate-fade">
       <div class="text-center">
         <div class="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
           <i data-lucide="check" class="w-7 h-7"></i>
@@ -520,13 +525,25 @@
 
       <div id="modal-success-details" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm space-y-2"></div>
 
+      <!-- Bloco QR Code PIX (exibido automaticamente quando o cliente escolhe PIX) -->
+      <div id="pix-qr-box" class="hidden bg-zinc-950 border border-amber-500/40 rounded-xl p-4 text-center space-y-3">
+        <span class="text-xs font-bold text-amber-400 block uppercase">Pague com PIX (Valor Exato)</span>
+        <div id="pix-qr-canvas" class="bg-white p-2.5 rounded-xl inline-flex items-center justify-center mx-auto"></div>
+        <div class="space-y-2">
+          <input id="pix-copy-input" type="text" readonly class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-2 text-[10px] text-zinc-300 font-mono text-center outline-none" />
+          <button type="button" onclick="copyPixCode()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copiar Código PIX</span>
+          </button>
+        </div>
+      </div>
+
       <div class="space-y-2.5">
         <a id="btn-whatsapp-confirm" href="#" target="_blank" rel="noopener" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
           <i data-lucide="message-circle" class="w-5 h-5"></i>
           <span>Confirmar no WhatsApp da Barbearia</span>
         </a>
 
-        <!-- Botões de Lembrete na Agenda do Celular (Google Calendar + .ics nativo) -->
         <div class="grid grid-cols-2 gap-2">
           <a id="btn-google-calendar" href="#" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
             <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i>
@@ -728,7 +745,7 @@
 
       <!-- Abas Internas -->
       <div class="flex gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
-        <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 shrink-0">Barbearia & PIN</button>
+        <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 shrink-0">Barbearia & PIX</button>
         <button onclick="switchSettingsTab('agenda')" id="stab-agenda" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Agenda & Expediente</button>
         <button onclick="switchSettingsTab('fidelidade')" id="stab-fidelidade" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Cartão Fidelidade</button>
         <button onclick="switchSettingsTab('reativacao')" id="stab-reativacao" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Hora de Voltar</button>
@@ -756,6 +773,25 @@
           <label class="text-xs text-zinc-400 block mb-1">PIN de Acesso ao Painel</label>
           <input id="cfg-pin" type="text" maxlength="8" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
         </div>
+
+        <div class="border-t border-zinc-800 pt-3 space-y-3">
+          <span class="text-xs font-bold text-amber-400 block">Recebimento via PIX (QR Code Automático)</span>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Chave PIX (CPF, Telefone, E-mail ou Aleatória)</label>
+            <input id="cfg-pix-key" type="text" placeholder="Ex: 87991647872" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-zinc-400 block mb-1">Nome do Recebedor</label>
+              <input id="cfg-pix-name" type="text" placeholder="ERIKIS BARBEIRO" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400 block mb-1">Cidade</label>
+              <input id="cfg-pix-city" type="text" placeholder="CARNAUBEIRA" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white outline-none" />
+            </div>
+          </div>
+        </div>
+
         <button onclick="saveGeneralSettings()" class="w-full py-2.5 rounded-xl bg-amber-500 text-zinc-950 font-bold text-sm">Salvar Alterações</button>
       </div>
 
@@ -911,7 +947,6 @@
 
       <!-- Sub-aba Notificações & Nuvem -->
       <div id="sview-nuvem" class="hidden space-y-4 text-sm">
-        <!-- Canal ntfy.sh -->
         <div class="bg-zinc-950 border border-amber-500/30 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <span class="font-bold text-amber-400 flex items-center gap-1.5">
@@ -932,7 +967,6 @@
           </div>
         </div>
 
-        <!-- Firebase Realtime Database -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <span class="font-bold text-white">Firebase Realtime Database (Gravação Granular)</span>
@@ -947,7 +981,6 @@
           </button>
         </div>
 
-        <!-- Backup -->
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2">
           <span class="font-bold text-white block">Backup & Arquivos PWA</span>
           <div class="flex flex-wrap gap-2 pt-1">
@@ -988,7 +1021,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO PADRÃO COM GRAVAÇÃO GRANULAR (PATCH/DELETE), AGENDA & CALENDÁRIO
+    // CONFIGURAÇÃO PADRÃO
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
@@ -1017,6 +1050,9 @@
         whatsapp: "5587991647872",
         address: "Centro — Atendimento de Seg a Sáb, 09h às 20h",
         pin: "1234",
+        pixKey: "",
+        pixName: "ERIKIS BARBEIRO",
+        pixCity: "CARNAUBEIRA",
         firebaseUrl: DEFAULT_FIREBASE_URL,
         ntfyTopic: DEFAULT_NTFY_TOPIC,
         reminderTemplate: DEFAULT_REMINDER_TEMPLATE,
@@ -1155,7 +1191,7 @@
     }
 
     // =========================================================================
-    // MOTOR DA AGENDA INTELIGENTE (DURAÇÃO REAL, EXPEDIENTE, ALMOÇO E FOLGAS)
+    // MOTOR DA AGENDA INTELIGENTE
     // =========================================================================
     function timeToMinutes(hhmm) {
       if (!hhmm || !hhmm.includes(":")) return 0;
@@ -1296,7 +1332,7 @@
     }
 
     // =========================================================================
-    // CÁLCULO DO CARTÃO FIDELIDADE POR TELEFONE DO CLIENTE
+    // CÁLCULO DO CARTÃO FIDELIDADE
     // =========================================================================
     function getClientLoyaltyStats(rawPhone) {
       const clean = String(rawPhone || "").replace(/\D/g, "");
@@ -1386,7 +1422,7 @@
     }
 
     // =========================================================================
-    // MOTOR DE REATIVAÇÃO: AVISO DE "HORA DE VOLTAR"
+    // MOTOR DE REATIVAÇÃO: HORA DE VOLTAR
     // =========================================================================
     function daysBetweenISO(isoPast, isoToday) {
       if (!isoPast || !isoToday) return 0;
@@ -1531,7 +1567,7 @@
     }
 
     // =========================================================================
-    // PERSISTÊNCIA LOCAL + GRAVAÇÃO GRANULAR EM TEMPO REAL (FIREBASE PATCH/DELETE)
+    // PERSISTÊNCIA LOCAL + FIREBASE REALTIME
     // =========================================================================
     function normalizeBrazilPhone(raw) {
       let digits = String(raw || "").replace(/\D/g, "");
@@ -1546,6 +1582,9 @@
       const merged = {
         ...DEFAULT_STATE.settings,
         ...rawSettings,
+        pixKey: rawSettings.pixKey || "",
+        pixName: rawSettings.pixName || rawSettings.name || "ERIKIS BARBEIRO",
+        pixCity: rawSettings.pixCity || "CARNAUBEIRA",
         firebaseUrl: rawSettings.firebaseUrl || DEFAULT_FIREBASE_URL,
         ntfyTopic: rawSettings.ntfyTopic || DEFAULT_NTFY_TOPIC,
         reminderTemplate: rawSettings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE,
@@ -1746,7 +1785,7 @@
     setInterval(() => {
       pullFromCloud(false);
       checkUpcomingReminders();
-    }, 4000);
+    }, 8000);
 
     // =========================================================================
     // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH (CORRIGIDA)
@@ -1757,11 +1796,16 @@
         .replace(/[^a-zA-Z0-9_-]/g, "");
       if (!topic) return false;
 
+      const cleanTitle = String(title || "Erikis Barbeiro")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\r\n]/g, " ");
+
       try {
         const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
           method: "POST",
           headers: {
-            "Title": String(title || "Erikis Barbeiro").replace(/[\r\n]/g, " "),
+            "Title": cleanTitle,
             "Priority": "high",
             "Tags": "scissors",
             "Content-Type": "text/plain; charset=utf-8"
@@ -1880,6 +1924,87 @@
       document.getElementById("toast-msg").textContent = msg;
       el.classList.remove("hidden");
       setTimeout(() => el.classList.add("hidden"), 3400);
+    }
+
+    // =========================================================================
+    // GERADOR DE PIX COPIA E COLA (BR CODE) + QR CODE
+    // =========================================================================
+    function formatTLV(id, value) {
+      return `${id}${String(value.length).padStart(2, "0")}${value}`;
+    }
+
+    function crc16CCITT(str) {
+      let crc = 0xffff;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function gerarPayloadPix({ chave, nome, cidade, valor, txid = "ERIKIS" }) {
+      const nomeLimpo = String(nome || "ERIKIS BARBEIRO")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 25).toUpperCase();
+      const cidadeLimpa = String(cidade || "CARNAUBEIRA")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 15).toUpperCase();
+      const valorStr = Number(valor || 0).toFixed(2);
+
+      const merchantInfo = formatTLV("00", "BR.GOV.BCB.PIX") + formatTLV("01", String(chave).trim());
+      const payloadSemCRC =
+        formatTLV("00", "01") +
+        formatTLV("26", merchantInfo) +
+        formatTLV("52", "0000") +
+        formatTLV("53", "986") +
+        (Number(valor) > 0 ? formatTLV("54", valorStr) : "") +
+        formatTLV("58", "BR") +
+        formatTLV("59", nomeLimpo) +
+        formatTLV("60", cidadeLimpa) +
+        formatTLV("62", formatTLV("05", String(txid).slice(0, 25))) +
+        "6304";
+
+      return payloadSemCRC + crc16CCITT(payloadSemCRC);
+    }
+
+    function renderPixQrBox(total, txid) {
+      const box = document.getElementById("pix-qr-box");
+      const canvasEl = document.getElementById("pix-qr-canvas");
+      const inputEl = document.getElementById("pix-copy-input");
+      const pixKey = (state.settings.pixKey || "").trim();
+
+      if (!pixKey || Number(total) <= 0 || typeof QRCode === "undefined") {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const payload = gerarPayloadPix({
+        chave: pixKey,
+        nome: state.settings.pixName || state.settings.name || "ERIKIS BARBEIRO",
+        cidade: state.settings.pixCity || "CARNAUBEIRA",
+        valor: total,
+        txid
+      });
+
+      canvasEl.innerHTML = "";
+      new QRCode(canvasEl, {
+        text: payload,
+        width: 170,
+        height: 170,
+        colorDark: "#09090b",
+        colorLight: "#ffffff"
+      });
+      inputEl.value = payload;
+      box.classList.remove("hidden");
+    }
+
+    function copyPixCode() {
+      const input = document.getElementById("pix-copy-input");
+      input.select();
+      input.setSelectionRange(0, 99999);
+      navigator.clipboard?.writeText(input.value).catch(() => document.execCommand("copy"));
+      showToast("Código PIX Copia e Cola copiado!");
     }
 
     // =========================================================================
@@ -2137,6 +2262,9 @@
       const cancelCode = generateCancelCode();
       const endTime = minutesToTime(timeToMinutes(selectedTime) + duration);
       const uniqueId = `bk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const chosenPayment = isRedeeming
+        ? "Fidelidade"
+        : (document.getElementById("client-payment-method")?.value || "Na Barbearia");
 
       const booking = {
         id: uniqueId,
@@ -2154,7 +2282,7 @@
         isLoyaltyRedemption: isRedeeming,
         reminderSent: false,
         status: "confirmed",
-        paymentMethod: isRedeeming ? "Fidelidade" : "",
+        paymentMethod: chosenPayment,
         createdAt: new Date().toISOString()
       };
 
@@ -2163,7 +2291,7 @@
 
       await putCloudNode(`bookings/${booking.id}`, booking);
 
-      // Cadastro automático do cliente no Painel Administrativo
+      // Cadastro automático do cliente
       const cleanPhone = phone.replace(/\D/g, "");
       if (cleanPhone.length >= 10) {
         if (!state.clients) state.clients = {};
@@ -2186,7 +2314,7 @@
       const pushBody =
         `${formatDateBR(booking.date)} • ${booking.time} às ${endTime} (${duration} min) • ${booking.barberName}\n` +
         `Serviço: ${booking.services.join(" + ")} (${isRedeeming ? "PRÊMIO FIDELIDADE" : formatCurrency(booking.total)})\n` +
-        `WhatsApp: ${booking.clientPhone} • Cód: ${cancelCode}` +
+        `Pagamento: ${chosenPayment} • WhatsApp: ${booking.clientPhone} • Cód: ${cancelCode}` +
         (booking.notes ? `\nObs: ${booking.notes}` : "");
       sendNtfyPush(pushTitle, pushBody);
 
@@ -2200,6 +2328,7 @@
         `✂️ *Serviço:* ${booking.services.join(" + ")} (${duration} min)\n` +
         `🧔 *Barbeiro:* ${booking.barberName}\n` +
         `📅 *Data:* ${formatDateBR(booking.date)} • *${booking.time} às ${endTime}*\n` +
+        `💳 *Pagamento:* ${chosenPayment}\n` +
         `💰 *Valor:* ${isRedeeming ? "GRÁTIS (Cartão Fidelidade)" : formatCurrency(booking.total)}\n` +
         `🔐 *Código p/ cancelar:* ${cancelCode}` +
         (booking.notes ? `\n📝 *Obs:* ${booking.notes}` : "");
@@ -2212,12 +2341,19 @@
         <div class="flex justify-between"><span class="text-zinc-400">Barbeiro:</span><span class="font-semibold text-white">${booking.barberName}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Data/Hora:</span><span class="font-semibold text-amber-400">${formatDateBR(booking.date)} • ${booking.time} às ${endTime}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Serviços:</span><span class="text-zinc-200 text-right">${booking.services.join(", ")}</span></div>
+        <div class="flex justify-between"><span class="text-zinc-400">Pagamento:</span><span class="font-semibold text-zinc-200">${chosenPayment}</span></div>
         <div class="flex justify-between"><span class="text-zinc-400">Código Pessoal:</span><span class="font-bold text-amber-400 tracking-widest">${cancelCode}</span></div>
         <div class="flex justify-between border-t border-zinc-800 pt-2"><span class="text-zinc-400">Total:</span><span class="font-bold text-emerald-400">${isRedeeming ? "R$ 0,00 (Fidelidade)" : formatCurrency(booking.total)}</span></div>
       `;
       document.getElementById("btn-whatsapp-confirm").href = waUrl;
       document.getElementById("btn-google-calendar").href = buildGoogleCalendarUrl(booking);
       document.getElementById("btn-download-ics").onclick = () => downloadBookingICS(booking.id);
+
+      if (!isRedeeming && chosenPayment === "PIX") {
+        renderPixQrBox(booking.total, booking.cancelCode || "ERIKIS");
+      } else {
+        document.getElementById("pix-qr-box").classList.add("hidden");
+      }
 
       redeemLoyaltyActive = false;
       document.getElementById("redeem-active-banner").classList.add("hidden");
@@ -2227,7 +2363,7 @@
     }
 
     // =========================================================================
-    // CARTÃO FIDELIDADE + MEUS AGENDAMENTOS (CLIENTE + REGRA DE ANTECEDÊNCIA)
+    // CARTÃO FIDELIDADE + MEUS AGENDAMENTOS
     // =========================================================================
     function canClientSelfCancel(booking) {
       if (adminUnlocked) return { allowed: true };
@@ -2533,7 +2669,6 @@
       lucide.createIcons();
     }
 
-    // --- Cadastro de Clientes (Firebase: erikis_barbeiro/clients/{cleanPhone}) ---
     function getClientsArray() {
       if (!state.clients || typeof state.clients !== "object") state.clients = {};
       return Object.values(state.clients)
@@ -2645,7 +2780,6 @@
       lucide.createIcons();
     }
 
-    // --- Detalhamento do Cartão Fidelidade (Admin) ---
     function getAllClientsLoyaltySummary() {
       const byPhone = {};
 
@@ -2739,7 +2873,6 @@
               </span>
             </div>
 
-            <!-- Barra de Progresso -->
             <div class="w-full h-2 rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
               <div class="h-full ${c.hasReward ? 'bg-amber-400' : 'bg-gradient-to-r from-amber-600 to-amber-400'}" style="width: ${pct}%"></div>
             </div>
@@ -2927,6 +3060,7 @@
                   <span class="font-bold text-white text-sm">${safeName}</span>
                   ${safePhone ? `<a href="https://wa.me/${normalizeBrazilPhone(safePhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${safePhone}</a>` : ''}
                   ${b.cancelCode ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-800 text-zinc-300">Cód: ${b.cancelCode}</span>` : ''}
+                  ${b.paymentMethod && !isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-800 text-amber-300 font-semibold">${b.paymentMethod}</span>` : ''}
                   ${state.settings.loyaltyEnabled && loyaltyStats ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 font-semibold">⭐ ${loyaltyStats.currentStamps}/${loyaltyStats.target}</span>` : ''}
                   ${b.isLoyaltyRedemption ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500 text-zinc-950 font-bold">PRÊMIO FIDELIDADE</span>` : ''}
                   ${isSoon ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-semibold">Em ${minsLeft} min</span>` : ''}
@@ -3127,6 +3261,9 @@
       document.getElementById("cfg-whatsapp").value = state.settings.whatsapp;
       document.getElementById("cfg-address").value = state.settings.address;
       document.getElementById("cfg-pin").value = state.settings.pin;
+      document.getElementById("cfg-pix-key").value = state.settings.pixKey || "";
+      document.getElementById("cfg-pix-name").value = state.settings.pixName || state.settings.name || "ERIKIS BARBEIRO";
+      document.getElementById("cfg-pix-city").value = state.settings.pixCity || "CARNAUBEIRA";
       document.getElementById("cfg-firebase-url").value = state.settings.firebaseUrl || DEFAULT_FIREBASE_URL;
       document.getElementById("cfg-ntfy-topic").value = state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC;
       document.getElementById("cfg-reminder-template").value = state.settings.reminderTemplate || DEFAULT_REMINDER_TEMPLATE;
@@ -3161,14 +3298,21 @@
       document.getElementById("cfg-whatsapp").value = state.settings.whatsapp;
       state.settings.address = document.getElementById("cfg-address").value.trim();
       state.settings.pin = document.getElementById("cfg-pin").value.trim() || "1234";
+      state.settings.pixKey = document.getElementById("cfg-pix-key").value.trim();
+      state.settings.pixName = document.getElementById("cfg-pix-name").value.trim() || state.settings.name;
+      state.settings.pixCity = document.getElementById("cfg-pix-city").value.trim() || "CARNAUBEIRA";
+
       await patchCloudNode("settings", {
         name: state.settings.name,
         whatsapp: state.settings.whatsapp,
         address: state.settings.address,
-        pin: state.settings.pin
+        pin: state.settings.pin,
+        pixKey: state.settings.pixKey,
+        pixName: state.settings.pixName,
+        pixCity: state.settings.pixCity
       });
       refreshUI();
-      showToast("Configurações salvas e sincronizadas!");
+      showToast("Configurações e PIX salvos com sucesso!");
     }
 
     async function saveScheduleSettings() {
@@ -3413,7 +3557,7 @@
     }
 
     // =========================================================================
-    // NAVEGAÇÃO ENTRE ABAS, MODAIS E REGISTRO DO SERVICE WORKER (PWA REAL)
+    // NAVEGAÇÃO ENTRE ABAS, MODAIS E PWA
     // =========================================================================
     function switchTab(tab) {
       ["agendar", "meus", "admin"].forEach(t => {
