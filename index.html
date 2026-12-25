@@ -726,7 +726,7 @@
         <button onclick="closeModal('modal-settings')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Abas Internas (Deslizável no celular, quebra em 2 linhas no computador) -->
+      <!-- Abas Internas -->
       <div class="flex gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar border-b border-zinc-800 pb-2 text-xs font-semibold">
         <button onclick="switchSettingsTab('geral')" id="stab-geral" class="stab px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 shrink-0">Barbearia & PIN</button>
         <button onclick="switchSettingsTab('agenda')" id="stab-agenda" class="stab px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 shrink-0">Agenda & Expediente</button>
@@ -1447,7 +1447,7 @@
             ...entry,
             daysSince,
             lastDate: entry.lastCompleted.date,
-            lastServices: (entry.lastCompleted.services || []).join(" + "),
+            lastServices: (Array.isArray(entry.lastCompleted.services) ? entry.lastCompleted.services : []).join(" + "),
             loyalty,
             invitedRecently: daysSinceInvite !== null && daysSinceInvite < 7,
             lastInviteISO
@@ -1749,17 +1749,35 @@
     }, 4000);
 
     // =========================================================================
-    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH + LEMBRETES
+    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH (CORRIGIDA)
     // =========================================================================
-    function sendNtfyPush(title, body) {
-      const topic = (state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC).trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!topic) return;
+    async function sendNtfyPush(title, body) {
+      const topic = (state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC)
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!topic) return false;
 
-      fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-        method: "POST",
-        mode: "no-cors",
-        body: `${title}\n${body}`
-      }).catch(() => {});
+      try {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: "POST",
+          headers: {
+            "Title": String(title || "Erikis Barbeiro").replace(/[\r\n]/g, " "),
+            "Priority": "high",
+            "Tags": "scissors",
+            "Content-Type": "text/plain; charset=utf-8"
+          },
+          body: String(body || "")
+        });
+
+        if (!res.ok) {
+          console.warn("Erro ntfy:", res.status, await res.text());
+          return false;
+        }
+        return true;
+      } catch (err) {
+        console.warn("Falha ao enviar para o ntfy:", err);
+        return false;
+      }
     }
 
     function getMinutesUntilBooking(booking) {
@@ -1783,7 +1801,7 @@
           changed = true;
           sendNtfyPush(
             `Em ${diff} min: ${b.clientName}`,
-            `Horário às ${b.time} com ${b.barberName} (${b.services.join(" + ")}). Abra o Painel para enviar o lembrete no WhatsApp!`
+            `Horário às ${b.time} com ${b.barberName} (${(Array.isArray(b.services) ? b.services : []).join(" + ")}). Abra o Painel para enviar o lembrete no WhatsApp!`
           );
         }
       });
@@ -1800,7 +1818,7 @@
         .replace(/\{cliente\}/gi, booking.clientName || "Cliente")
         .replace(/\{data\}/gi, formatDateBR(booking.date))
         .replace(/\{hora\}/gi, booking.time)
-        .replace(/\{servico\}/gi, (booking.services || []).join(" + "))
+        .replace(/\{servico\}/gi, (Array.isArray(booking.services) ? booking.services : []).join(" + "))
         .replace(/\{barbeiro\}/gi, booking.barberName || "");
     }
 
@@ -2335,10 +2353,11 @@
         const dur = getBookingDuration(b);
         const endTime = minutesToTime(timeToMinutes(b.time) + dur);
         const cancelCheck = canClientSelfCancel(b);
+        const safeServices = Array.isArray(b.services) ? b.services : (b.services ? [String(b.services)] : ["Serviço"]);
 
         const waCancelText = encodeURIComponent(
           `Olá! Gostaria de solicitar o cancelamento/alteração do meu horário na ${state.settings.name}:\n` +
-          `👤 ${b.clientName}\n📅 ${formatDateBR(b.date)} às ${b.time}\n✂️ ${b.services.join(" + ")}`
+          `👤 ${b.clientName}\n📅 ${formatDateBR(b.date)} às ${b.time}\n✂️ ${safeServices.join(" + ")}`
         );
 
         const statusBadge = b.status === "completed"
@@ -2396,7 +2415,7 @@
               ${statusBadge}
             </div>
             <div class="text-sm">
-              <p class="font-semibold text-white">${b.services.join(" + ")}</p>
+              <p class="font-semibold text-white">${safeServices.join(" + ")}</p>
               <p class="text-xs text-zinc-400 mt-0.5">Profissional: ${b.barberName} • ${dur} min • ${b.isLoyaltyRedemption ? '<span class="text-amber-400 font-semibold">Prêmio Fidelidade (Grátis)</span>' : formatCurrency(b.total)}</p>
               ${ownedHere && myCode ? `<p class="text-[11px] text-amber-400/90 mt-1">Seu código pessoal: <strong class="tracking-widest">${myCode}</strong></p>` : ''}
             </div>
@@ -2841,13 +2860,13 @@
 
       const dayList = state.bookings
         .filter(b => b.date === filterDate && (filterBarber === "all" || b.barberId === filterBarber))
-        .sort((a, b) => a.time.localeCompare(b.time));
+        .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
       const validBookings = dayList.filter(b => !b.isBlock && b.status !== "cancelled");
       const completed = validBookings.filter(b => b.status === "completed");
 
-      const received = completed.reduce((acc, b) => acc + Number(b.total), 0);
-      const expected = validBookings.reduce((acc, b) => acc + Number(b.total), 0);
+      const received = completed.reduce((acc, b) => acc + Number(b.total || 0), 0);
+      const expected = validBookings.reduce((acc, b) => acc + Number(b.total || 0), 0);
       const ticket = validBookings.length ? expected / validBookings.length : 0;
 
       document.getElementById("kpi-received").textContent = formatCurrency(received);
@@ -2863,16 +2882,22 @@
 
       container.innerHTML = dayList.map(b => {
         const dur = getBookingDuration(b);
-        const endTime = minutesToTime(timeToMinutes(b.time) + dur);
+        const endTime = b.time ? minutesToTime(timeToMinutes(b.time) + dur) : "--:--";
+        const safeName = b.clientName || "Cliente";
+        const safeBarber = b.barberName || "";
+        const safePhone = b.clientPhone || "";
+        const safeServices = Array.isArray(b.services)
+          ? b.services
+          : (b.services ? [String(b.services)] : ["Serviço"]);
 
         if (b.isBlock) {
           return `
             <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-amber-400 font-bold text-xs">${b.time} – ${endTime}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-amber-400 font-bold text-xs">${b.time || "--:--"} – ${endTime}</span>
                 <div>
-                  <span class="text-sm font-semibold text-zinc-300">${b.clientName}</span>
-                  <span class="text-xs text-zinc-500 block">Barbeiro: ${b.barberName} (${dur} min)</span>
+                  <span class="text-sm font-semibold text-zinc-300">${safeName}</span>
+                  <span class="text-xs text-zinc-500 block">Barbeiro: ${safeBarber} (${dur} min)</span>
                 </div>
               </div>
               <button onclick="deleteBooking('${b.id}')" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-300 hover:text-red-400 text-xs font-semibold transition">
@@ -2884,23 +2909,23 @@
 
         const isCancelled = b.status === "cancelled";
         const isDone = b.status === "completed";
-        const hasPhone = normalizeBrazilPhone(b.clientPhone).length >= 12;
+        const hasPhone = normalizeBrazilPhone(safePhone).length >= 12;
         const minsLeft = getMinutesUntilBooking(b);
         const isSoon = !isCancelled && !isDone && minsLeft !== null && minsLeft > 0 && minsLeft <= 120;
-        const loyaltyStats = hasPhone ? getClientLoyaltyStats(b.clientPhone) : null;
+        const loyaltyStats = hasPhone ? getClientLoyaltyStats(safePhone) : null;
 
         return `
           <div class="bg-surface border ${isDone ? 'border-emerald-500/30' : isCancelled ? 'border-red-500/20 opacity-60' : b.isLoyaltyRedemption ? 'border-amber-400/70' : isSoon ? 'border-amber-500/60' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
               <div class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-center shrink-0">
-                <span class="block text-sm font-bold text-amber-400">${b.time}</span>
+                <span class="block text-sm font-bold text-amber-400">${b.time || "--:--"}</span>
                 <span class="block text-[10px] text-zinc-500">até ${endTime}</span>
-                <span class="block text-[10px] text-zinc-400 mt-0.5">${b.barberName}</span>
+                <span class="block text-[10px] text-zinc-400 mt-0.5">${safeBarber}</span>
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-white text-sm">${b.clientName}</span>
-                  ${b.clientPhone ? `<a href="https://wa.me/${normalizeBrazilPhone(b.clientPhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${b.clientPhone}</a>` : ''}
+                  <span class="font-bold text-white text-sm">${safeName}</span>
+                  ${safePhone ? `<a href="https://wa.me/${normalizeBrazilPhone(safePhone)}" target="_blank" class="text-xs text-emerald-400 hover:underline">${safePhone}</a>` : ''}
                   ${b.cancelCode ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-800 text-zinc-300">Cód: ${b.cancelCode}</span>` : ''}
                   ${state.settings.loyaltyEnabled && loyaltyStats ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/15 text-amber-300 font-semibold">⭐ ${loyaltyStats.currentStamps}/${loyaltyStats.target}</span>` : ''}
                   ${b.isLoyaltyRedemption ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500 text-zinc-950 font-bold">PRÊMIO FIDELIDADE</span>` : ''}
@@ -2909,7 +2934,7 @@
                   ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 font-semibold">Concluído (${b.paymentMethod || 'OK'})</span>` : ''}
                   ${isCancelled ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-500/15 text-red-400 font-semibold">Cancelado</span>` : ''}
                 </div>
-                <p class="text-xs text-zinc-300 mt-1">${b.services.join(" + ")} (${dur} min) • <strong class="text-amber-400">${b.isLoyaltyRedemption ? "Grátis (Fidelidade)" : formatCurrency(b.total)}</strong></p>
+                <p class="text-xs text-zinc-300 mt-1">${safeServices.join(" + ")} (${dur} min) • <strong class="text-amber-400">${b.isLoyaltyRedemption ? "Grátis (Fidelidade)" : formatCurrency(b.total)}</strong></p>
                 ${b.notes ? `<p class="text-[11px] text-zinc-400 mt-1 italic">Obs: ${b.notes}</p>` : ''}
               </div>
             </div>
@@ -3229,14 +3254,21 @@
       showToast(topic ? `Canal "${topic}" salvo e sincronizado!` : "Notificações ntfy desativadas.");
     }
 
-    function testNtfyNotification() {
+    async function testNtfyNotification() {
       const topic = document.getElementById("cfg-ntfy-topic").value.trim().replace(/[^a-zA-Z0-9_-]/g, "") || DEFAULT_NTFY_TOPIC;
       state.settings.ntfyTopic = topic;
-      sendNtfyPush(
+
+      showToast("Enviando teste para o ntfy...");
+      const ok = await sendNtfyPush(
         `Teste - ${state.settings.name}`,
         "Seu celular está conectado e pronto para avisar novos agendamentos!"
       );
-      showToast("Alerta enviado! Verifique a barra de notificações do celular.");
+
+      if (ok) {
+        showToast("Alerta enviado! Verifique a barra de notificações do celular.");
+      } else {
+        showToast("Falha ao enviar. Confira o nome do tópico e sua internet.");
+      }
     }
 
     function renderSettingsLists() {
