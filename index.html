@@ -442,12 +442,18 @@
               CLIENTES NO CARTÃO FIDELIDADE
             </h3>
             <p class="text-xs text-zinc-400 mt-1">
-              Acompanhe a pontuação, os prêmios já resgatados e quem está perto de completar o cartão.
+              A pontuação é automática ao concluir atendimentos, e você também pode adicionar carimbos manualmente.
             </p>
           </div>
-          <button onclick="openSettingsModal(); switchSettingsTab('fidelidade');" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-amber-400 shrink-0 self-start sm:self-center">
-            Configurar Regras
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+            <button onclick="openManualStampModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Carimbo Manual</span>
+            </button>
+            <button onclick="openSettingsModal(); switchSettingsTab('fidelidade');" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-amber-400">
+              Configurar Regras
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
@@ -613,6 +619,42 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CARIMBO MANUAL DE FIDELIDADE ==================== -->
+  <div id="modal-manual-stamp" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-amber-400 flex items-center gap-2">
+          <i data-lucide="award" class="w-5 h-5"></i> CARIMBO MANUAL
+        </h3>
+        <button onclick="closeModal('modal-manual-stamp')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-zinc-400">Adicione pontos manualmente para clientes que cortaram sem agendar ou tinham cartão de papel.</p>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Nome do Cliente *</label>
+          <input id="mstamp-name" type="text" placeholder="Ex: João Silva" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">WhatsApp com DDD *</label>
+          <input id="mstamp-phone" type="tel" maxlength="15" oninput="maskPhone(this)" placeholder="(00) 00000-0000" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Quantidade de Carimbos</label>
+          <input id="mstamp-qty" type="number" min="1" max="10" value="1" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white font-bold outline-none" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Motivo / Observação (opcional)</label>
+          <input id="mstamp-note" type="text" placeholder="Ex: Migração cartão de papel" class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white outline-none" />
+        </div>
+      </div>
+
+      <button type="button" onclick="saveManualStamp()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+        Confirmar Carimbo(s)
+      </button>
     </div>
   </div>
 
@@ -1386,7 +1428,7 @@
     }
 
     // =========================================================================
-    // CÁLCULO DO CARTÃO FIDELIDADE
+    // CÁLCULO DO CARTÃO FIDELIDADE (AUTOMÁTICO + MANUAL)
     // =========================================================================
     function getClientLoyaltyStats(rawPhone) {
       const clean = String(rawPhone || "").replace(/\D/g, "");
@@ -1493,7 +1535,7 @@
       const byPhone = {};
 
       state.bookings.forEach(b => {
-        if (b.isBlock) return;
+        if (b.isBlock || b.isManualStamp) return;
         const clean = (b.clientPhone || "").replace(/\D/g, "");
         if (clean.length < 10) return;
 
@@ -1842,7 +1884,7 @@
     }, 8000);
 
     // =========================================================================
-    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH (CORRIGIDA)
+    // NOTIFICAÇÃO PUSH NATIVA NO CELULAR VIA NTFY.SH
     // =========================================================================
     async function sendNtfyPush(title, body) {
       const topic = (state.settings.ntfyTopic || DEFAULT_NTFY_TOPIC)
@@ -1892,7 +1934,7 @@
       let changed = false;
 
       state.bookings.forEach(b => {
-        if (b.isBlock || b.status !== "confirmed" || notifiedMap[b.id]) return;
+        if (b.isBlock || b.isManualStamp || b.status !== "confirmed" || notifiedMap[b.id]) return;
         const diff = getMinutesUntilBooking(b);
         if (diff !== null && diff > 0 && diff <= leadMinutes) {
           notifiedMap[b.id] = true;
@@ -2003,21 +2045,16 @@
       let c = String(chave || "").trim();
       if (!c) return "";
 
-      // Se for e-mail ou chave aleatória (UUID), mantém exatamente como está
       if (c.includes("@") || (c.includes("-") && c.length >= 32)) {
         return c;
       }
 
-      // Remove espaços, parênteses e traços para analisar os números
       const apenasDigitos = c.replace(/\D/g, "");
 
-      // Se já começou com +55
       if (c.startsWith("+55") && apenasDigitos.length >= 12) {
         return "+" + apenasDigitos;
       }
 
-      // Se tiver 10 ou 11 dígitos e começar com DDD (ex: 87991647872)
-      // Para não confundir com CPF (11 dígitos), adiciona +55 quando o 3º dígito for 9 (celular) ou tiver 10 dígitos
       if (apenasDigitos.length === 11 && apenasDigitos[2] === "9") {
         return "+55" + apenasDigitos;
       }
@@ -2025,7 +2062,6 @@
         return "+55" + apenasDigitos;
       }
 
-      // Caso contrário (CPF, CNPJ ou já formatada), mantém apenas os dígitos
       return apenasDigitos || c;
     }
 
@@ -2165,6 +2201,59 @@
       input.setSelectionRange(0, 99999);
       navigator.clipboard?.writeText(input.value).catch(() => document.execCommand("copy"));
       showToast("Código PIX Copia e Cola copiado!");
+    }
+
+    // =========================================================================
+    // CARIMBO MANUAL DE FIDELIDADE (CONVIVE COM O AUTOMÁTICO)
+    // =========================================================================
+    function openManualStampModal(presetName = "", presetPhone = "") {
+      document.getElementById("mstamp-name").value = presetName;
+      document.getElementById("mstamp-phone").value = presetPhone;
+      document.getElementById("mstamp-qty").value = 1;
+      document.getElementById("mstamp-note").value = "";
+      openModal("modal-manual-stamp");
+    }
+
+    async function saveManualStamp() {
+      const name = document.getElementById("mstamp-name").value.trim();
+      const phone = document.getElementById("mstamp-phone").value.trim();
+      const qty = Math.max(1, Math.min(10, Number(document.getElementById("mstamp-qty").value || 1)));
+      const note = document.getElementById("mstamp-note").value.trim() || "Carimbo manual";
+
+      if (!name) return showToast("Informe o nome do cliente.");
+      if (phone.replace(/\D/g, "").length < 10) return showToast("Informe um WhatsApp válido com DDD.");
+
+      const todayISO = getTodayISO();
+      const nowTime = new Date().toTimeString().slice(0, 5);
+
+      for (let i = 0; i < qty; i++) {
+        const uniqueId = `st_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`;
+        const stampEntry = {
+          id: uniqueId,
+          clientName: name,
+          clientPhone: phone,
+          notes: note,
+          barberId: state.barbers[0]?.id || "b1",
+          barberName: state.barbers[0]?.name || "Erikis",
+          services: ["Carimbo Manual"],
+          duration: 0,
+          total: 0,
+          date: todayISO,
+          time: nowTime,
+          isLoyaltyRedemption: false,
+          isManualStamp: true,
+          status: "completed",
+          paymentMethod: "Fidelidade",
+          createdAt: new Date().toISOString()
+        };
+
+        state.bookings.push(stampEntry);
+        await putCloudNode(`bookings/${uniqueId}`, stampEntry);
+      }
+
+      closeModal("modal-manual-stamp");
+      refreshUI();
+      showToast(`${qty} carimbo(s) adicionado(s) para ${name}!`);
     }
 
     // =========================================================================
@@ -2623,9 +2712,9 @@
       let phoneForLoyalty = rawInput;
 
       if (rawQuery.length >= 10) {
-        list = state.bookings.filter(b => !b.isBlock && (b.clientPhone || "").replace(/\D/g, "") === rawQuery);
+        list = state.bookings.filter(b => !b.isBlock && !b.isManualStamp && (b.clientPhone || "").replace(/\D/g, "") === rawQuery);
       } else {
-        list = state.bookings.filter(b => !b.isBlock && Boolean(ownedMap[b.id]));
+        list = state.bookings.filter(b => !b.isBlock && !b.isManualStamp && Boolean(ownedMap[b.id]));
         if (list.length && !phoneForLoyalty) {
           phoneForLoyalty = list[list.length - 1].clientPhone || "";
         }
@@ -3015,6 +3104,7 @@
       container.innerHTML = filtered.map(c => {
         const pct = Math.min(100, Math.round((c.currentStamps / c.target) * 100));
         const waPhone = normalizeBrazilPhone(c.displayPhone);
+        const safeJsName = c.clientName.replace(/'/g, "\\'");
         const waMsg = encodeURIComponent(
           c.hasReward
             ? `Olá, ${c.clientName}! 🎉 Você completou seu Cartão Fidelidade (${c.target}/${c.target}) na ${state.settings.name} e já pode resgatar seu prêmio: *${state.settings.loyaltyReward}*!`
@@ -3051,6 +3141,11 @@
                 <strong class="text-zinc-300">${c.lastCompletedDate ? formatDateBR(c.lastCompletedDate) : '—'}</strong>
               </div>
             </div>
+
+            <button onclick="openManualStampModal('${safeJsName}', '${c.displayPhone}')" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>+ Carimbar Manualmente</span>
+            </button>
 
             <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="w-full py-2 px-3 rounded-xl ${c.hasReward ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950' : 'bg-zinc-800 hover:bg-zinc-700 text-emerald-400 border border-zinc-700'} font-bold text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="message-circle" class="w-4 h-4"></i>
@@ -3152,7 +3247,7 @@
         state.barbers.map(b => `<option value="${b.id}" ${b.id === filterBarber ? "selected" : ""}>${b.name}</option>`).join("");
 
       const dayList = state.bookings
-        .filter(b => b.date === filterDate && (filterBarber === "all" || b.barberId === filterBarber))
+        .filter(b => b.date === filterDate && !b.isManualStamp && (filterBarber === "all" || b.barberId === filterBarber))
         .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
       const validBookings = dayList.filter(b => !b.isBlock && b.status !== "cancelled");
