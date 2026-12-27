@@ -160,7 +160,7 @@
         </div>
       </div>
 
-      <!-- Banner de Resgate Fidelidade Ativo (se o cliente ativou o prêmio) -->
+      <!-- Banner de Resgate Fidelidade Ativo -->
       <div id="redeem-active-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/15 border border-amber-400/50 p-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center shrink-0">
@@ -534,7 +534,7 @@
 
       <div id="modal-success-details" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm space-y-2"></div>
 
-      <!-- Bloco QR Code PIX (exibido automaticamente quando o cliente escolhe PIX) -->
+      <!-- Bloco QR Code PIX -->
       <div id="pix-qr-box" class="hidden bg-zinc-950 border border-amber-500/40 rounded-xl p-4 text-center space-y-3">
         <span class="text-xs font-bold text-amber-400 block uppercase">Pague com PIX (Valor Exato)</span>
         <div id="pix-qr-canvas" class="bg-white p-2.5 rounded-xl inline-flex items-center justify-center mx-auto"></div>
@@ -1121,6 +1121,8 @@
     // =========================================================================
     const DEFAULT_FIREBASE_URL = "https://erikis-barbeiro-default-rtdb.firebaseio.com/";
     const DEFAULT_NTFY_TOPIC = "erikis-barbeiro-97";
+    const URL_PLANILHA = "COLE_AQUI_A_URL_DO_APP_DA_WEB";
+
     const DEFAULT_REMINDER_TEMPLATE =
       "💈 *LEMBRETE DE AGENDAMENTO - {barbearia}*\n\n" +
       "Olá, *{cliente}*! Passando para lembrar do seu horário marcado:\n\n" +
@@ -1197,6 +1199,23 @@
     let deferredPrompt = null;
     let draftOpenDays = [...state.settings.openDays];
     let isSyncing = false;
+
+    // =========================================================================
+    // VINCULAÇÃO COM A PLANILHA GOOGLE SHEETS (AGENDAMENTOS & CORTES CONCLUÍDOS)
+    // =========================================================================
+    async function enviarParaPlanilha(registro) {
+      if (!URL_PLANILHA || URL_PLANILHA.includes("COLE_AQUI")) return;
+      try {
+        await fetch(URL_PLANILHA, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(registro)
+        });
+      } catch (err) {
+        console.warn("Erro ao enviar para a planilha:", err);
+      }
+    }
 
     // =========================================================================
     // MOTOR DE LEMBRETE NA AGENDA DO CLIENTE (GOOGLE CALENDAR & .ICS NATIVO)
@@ -2540,6 +2559,20 @@
 
       await putCloudNode(`bookings/${booking.id}`, booking);
 
+      // Envia o novo agendamento para a aba "Agendamentos" da planilha
+      enviarParaPlanilha({
+        tipo: "agendamento",
+        id: booking.id,
+        cliente: booking.clientName,
+        telefone: booking.clientPhone,
+        servico: booking.services.join(" + "),
+        barbeiro: booking.barberName,
+        data: formatDateBR(booking.date),
+        hora: booking.time,
+        valor: booking.total,
+        status: "Agendado"
+      });
+
       // Cadastro automático do cliente
       const cleanPhone = phone.replace(/\D/g, "");
       if (cleanPhone.length >= 10) {
@@ -3367,6 +3400,20 @@
         state.bookings[idx].status = "completed";
         state.bookings[idx].paymentMethod = method;
         await patchCloudNode(`bookings/${targetId}`, { status: "completed", paymentMethod: method });
+
+        // Envia o corte concluído para a aba "Cortes Concluídos" da planilha
+        const bk = state.bookings[idx];
+        enviarParaPlanilha({
+          tipo: "concluido",
+          id: bk.id,
+          cliente: bk.clientName,
+          telefone: bk.clientPhone,
+          servico: (Array.isArray(bk.services) ? bk.services : []).join(" + "),
+          barbeiro: bk.barberName,
+          formaPagamento: method,
+          valor: bk.total
+        });
+
         refreshUI();
         showToast(`Atendimento concluído (${method})!`);
       }
@@ -3425,6 +3472,21 @@
 
       state.bookings.push(booking);
       await putCloudNode(`bookings/${booking.id}`, booking);
+
+      // Envia o encaixe para a aba "Agendamentos" da planilha
+      enviarParaPlanilha({
+        tipo: "agendamento",
+        id: booking.id,
+        cliente: booking.clientName,
+        telefone: booking.clientPhone,
+        servico: booking.services.join(" + "),
+        barbeiro: booking.barberName,
+        data: formatDateBR(booking.date),
+        hora: booking.time,
+        valor: booking.total,
+        status: "Agendado"
+      });
+
       closeModal("modal-quick");
       refreshUI();
       showToast("Encaixe salvo na agenda!");
